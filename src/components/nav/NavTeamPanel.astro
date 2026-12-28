@@ -1,0 +1,99 @@
+---
+import type { Locale } from '../../config';
+import { useTranslations } from '../../i18n/ui';
+import type { NavMenu, NavTeam } from '../../lib/navMenu';
+import NavFaces from './NavFaces.astro';
+import NavIcon from './NavIcon.astro';
+import NavPhoto from './NavPhoto.astro';
+import NavRows from './NavRows.astro';
+
+/**
+ * The Über-uns menu: links, the whole team with a line of text below them, and
+ * on the right the founders' photo and a blue card as two tiles.
+ */
+interface Props {
+  locale: Locale;
+  menu: NavMenu;
+  team: NavTeam;
+}
+const { locale, menu, team } = Astro.props;
+const t = useTranslations(locale);
+const { card } = menu;
+---
+
+<div class="flex flex-col justify-between gap-6">
+  <NavRows menu={menu} />
+  <div class="flex items-center gap-4 px-3 pb-1">
+    <NavFaces faces={team.faces} size={40} />
+    <p class="text-sm leading-snug text-balance">
+      <span class="block font-semibold">{t('nav.team.title')}</span>
+      <span class="text-marine-70">{t('nav.team.text')}</span>
+    </p>
+  </div>
+</div>
+
+<div class="cards">
+  <a href={card.href} aria-label={card.cta} class="group/cta tiles">
+    <span class="photo"><NavPhoto image={team.photo} focus="50% 20%" /></span>
+    <span class="blue">
+      <span class="text-xl leading-snug font-medium tracking-[-0.015em] text-balance">{card.text}</span>
+      <span class="flex items-center gap-3 text-[0.9375rem] font-medium whitespace-nowrap">
+        <span class="arrow-tile"><NavIcon name="arrow" size={18} /></span>
+        <span class="label">{card.cta}</span>
+      </span>
+    </span>
+  </a>
+</div>
+
+<style>
+  .cards {
+    display: grid;
+    min-height: 17.5rem;
+    container-type: inline-size;
+  }
+  .photo {
+    position: relative;
+    /* Seen only until the photo has loaded. */
+    background: var(--color-nebel);
+    display: block;
+    overflow: hidden;
+    border-radius: 0.75rem;
+  }
+  .photo :global(.nb-photo) {
+    transition: transform 900ms var(--ease-out-quint);
+  }
+  a:hover :global(.nb-photo) {
+    transform: scale(1.03);
+  }
+  .tiles {
+    display: grid;
+    grid-template-columns: 1.4fr 1fr;
+    gap: 0.75rem;
+  }
+  .blue {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 1rem;
+    border-radius: 0.75rem;
+    background: var(--color-marine);
+    padding: 1.5rem;
+    color: var(--color-weiss);
+  }
+  /* Narrow bar (scrolled, small laptops): one above the other, or the photo
+     would lose people at its edges. */
+  @container (max-width: 36rem) {
+    .tiles {
+      grid-template: 1fr auto / 1fr;
+    }
+    .blue {
+      flex-direction: row;
+      align-items: center;
+      padding-block: 1rem;
+      padding-right: 1rem;
+    }
+    .label {
+      display: none;
+    }
+  }
+</style>

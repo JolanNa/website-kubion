@@ -1,617 +1,422 @@
 ---
 import type { Locale } from '../config';
-import { localizedPath, type PageKey } from '../i18n/routes';
-import {
-  MEGA_MENU,
-  useTranslations,
-  type MegaId,
-  type MegaItem,
-  type MegaPanel,
-  type UIKey,
-} from '../i18n/ui';
-import LanguageSwitcher from './LanguageSwitcher.astro';
+import { localizedPath } from '../i18n/routes';
+import { useTranslations } from '../i18n/ui';
+import type { Alternate } from '../lib/content';
+import { getNavMenus, getNavTeam } from '../lib/navMenu';
 import Logo from './Logo.astro';
-import { getProjekte, projektPath, type Alternate } from '../lib/content';
+import NavCard from './nav/NavCard.astro';
+import NavContact from './nav/NavContact.astro';
+import NavHeading from './nav/NavHeading.astro';
+import NavItems from './nav/NavItems.astro';
+import NavLanguage from './nav/NavLanguage.astro';
+import NavMobile from './nav/NavMobile.astro';
+import NavRows from './nav/NavRows.astro';
+import NavTeamPanel from './nav/NavTeamPanel.astro';
+import NavToggle from './nav/NavToggle.astro';
+import '../styles/navbar.css';
 
+/*
+ * A floating island, not a full-width bar. Its parts live in ./nav/, what the
+ * menus show comes from src/lib/navMenu.ts, and the structure all parts share is
+ * in src/styles/navbar.css.
+ *
+ *   header.nb         sticky, transparent, FIXED height (--header-height)
+ *     ├ .nb-veil      blurs the page while a menu is open
+ *     └ .shell        the visible island
+ *         ├ .bar      logo · nav · language and contact
+ *         └ .nb-stage grows to the height of the open panel
+ *
+ * The island is absolutely positioned inside the fixed-height header, so an
+ * opening menu overlays the page instead of pushing it down.
+ *
+ * The script only measures and sets state as attributes and custom properties;
+ * every motion is CSS:
+ *   on [data-nb] (the header)
+ *     data-scrolled            the page has scrolled
+ *     data-open="<panel id>"   which panel is open ("menu" is the mobile one)
+ *     data-instant             set for one frame: place things without animating
+ *     --panel-h                height of the open panel
+ *   on [data-nb-marker]        --x, --w: the nav item the marker belongs to
+ *   on [data-face]             data-on / data-out: the face shown and the last one
+ */
 interface Props {
   locale: Locale;
   alternates: Alternate[];
 }
-
 const { locale, alternates } = Astro.props;
 const t = useTranslations(locale);
-
-/*
- * A floating island, not a full-width bar.
- *
- * STRUCTURE
- *   header          sticky, transparent, FIXED height, holds the blur overlay
- *     ├ overlay     fixed; blurs the rest of the site while a panel is open
- *     └ float       absolute, so the island can grow past the header's box
- *         └ shell   the visible island: rounds, frosts, compresses, expands
- *
- * The header's height is fixed at --header-height and the island is positioned
- * absolutely inside it. That is what stops an opening panel from pushing the
- * page down: the shell grows outside its parent's box and overlays the content
- * instead of taking part in layout.
- *         ├ top row logo · nav · actions
- *         └ panel   grows downwards to reveal the mega menu or the mobile nav
- *
- * STATE lives as attributes on <header>; every visual change hangs off them in
- * CSS via `group-data-*`, so the animation and the logic stay separable:
- *   data-scrolled           page has scrolled → frost the shell and compress it
- *   data-open + data-panel  a panel is open ("mega" or "menu")
- *   data-mega               which mega menu the open panel shows
- *
- * The mega menus are stacked in one grid cell rather than swapped with
- * `display`, so the panel is always as tall as the tallest of them. Moving the
- * pointer from one trigger to the next then cross-fades the content instead of
- * snapping the island to a new height.
- *
- * The panel expands with the grid-rows 0fr→1fr technique, which animates to the
- * content's natural height. `height: auto` is not animatable, and measuring it
- * in JS would have to be redone on every resize and font load.
- *
- * The overlay is a child of <header> but deliberately NOT of the shell:
- * `backdrop-filter` creates a containing block for fixed-position descendants,
- * so an overlay inside the frosted shell would be trapped inside it rather than
- * covering the viewport. Its negative z-index paints it behind the island while
- * still covering the page, which works because <header>'s z-index already makes
- * it a stacking context.
- */
-
-/** `covers` lists the pages a mega menu links to, so its trigger stays marked on them. */
-const NAV: { key: PageKey; label: UIKey; mega?: MegaId; covers?: PageKey[] }[] = [
-  { key: 'home', label: 'nav.home' },
-  { key: 'leistungen', label: 'nav.leistungen', mega: 'leistungen' },
-  { key: 'projekte', label: 'nav.projekte', mega: 'projekte' },
-  { key: 'ueber-uns', label: 'nav.ueberUns', mega: 'about', covers: ['karriere'] },
-];
-
-const MOBILE_NAV: { key: PageKey; label: UIKey }[] = [
-  ...NAV.map(({ key, label }) => ({ key, label })),
-  { key: 'karriere', label: 'nav.karriere' },
-  { key: 'blog', label: 'nav.blog' },
-];
-
-/*
- * The Projekte panel lists every published project, so it can't be static copy:
- * its items come from the collection, under a short `navTitle` where the full
- * title is a sentence. Projects without a page of their own link to their
- * block on the index.
- */
-const projekte = await getProjekte(locale);
-const projektItems: MegaItem[] = projekte.map((project) => {
-  const { navTitle, title, technology, industry, kind, detail } = project.data;
-  return {
-    title: navTitle ?? title,
-    description: [technology, industry ?? (kind === 'forschung' ? t('projekte.research') : undefined)]
-      .filter(Boolean)
-      .join(' · '),
-    page: 'projekte',
-    href: detail
-      ? projektPath(project, locale)
-      : `${localizedPath('projekte', locale)}${kind === 'forschung' ? '#forschung' : ''}`,
-  };
-});
-
-const megaPanels = (Object.entries(MEGA_MENU[locale]) as [MegaId, MegaPanel][]).map(
-  ([id, mega]): [MegaId, MegaPanel] => (id === 'projekte' ? [id, { ...mega, items: projektItems }] : [id, mega]),
-);
-
-const itemHref = (item: MegaItem) =>
-  item.href ?? `${localizedPath(item.page, locale)}${item.anchor ? `#${item.anchor}` : ''}`;
-
-// Normalised so `/leistungen.html` (the built filename) still matches at runtime.
-const current =
-  Astro.url.pathname
-    .replace(/\/index\.html$/, '/')
-    .replace(/\.html$/, '')
-    .replace(/\/+$/, '') || '/';
-
-function isActive(key: PageKey): boolean {
-  const href = localizedPath(key, locale);
-  if (key === 'home') return current === href;
-  return current === href || current.startsWith(`${href}/`);
-}
-
-const navItemClass =
-  'block px-4 py-2 text-[0.9375rem] font-medium transition-colors duration-200';
+const menus = await getNavMenus(locale, Astro.url.pathname);
+const team = await getNavTeam(locale);
 ---
 
-<header class="group sticky top-0 z-50 h-(--header-height)" data-header>
-  <div
-    class="pointer-events-none fixed inset-0 -z-10 bg-marine/10 opacity-0 backdrop-blur-sm transition-opacity duration-300 group-data-open:opacity-100"
-    aria-hidden="true"
-  >
-  </div>
-
+<header class="nb" data-nb>
+  <div class="nb-veil" aria-hidden="true"></div>
   <div class="absolute inset-x-4 top-4">
-  <div
-    class="mx-auto w-full max-w-[90rem] overflow-hidden rounded-2xl transition-[max-width,background-color,box-shadow] duration-500 ease-[var(--ease-out-quint)] group-data-scrolled:max-w-[68rem] group-data-scrolled:bg-weiss/90 group-data-scrolled:shadow-island group-data-scrolled:backdrop-blur-xl group-data-open:bg-weiss! group-data-open:shadow-panel"
-    data-shell
-  >
-    <div class="flex h-16 items-center justify-between gap-8 px-6">
-      <a
-        href={localizedPath('home', locale)}
-        class="text-marine transition-opacity duration-200 hover:opacity-70"
-      >
-        <Logo width={104} />
-      </a>
-
-      <nav
-        class="relative hidden lg:block"
-        aria-label={t('nav.primary')}
-        data-nav
-        data-reset-delay="60"
-      >
-        <ul class="flex items-center gap-1">
-          {
-            NAV.map(({ key, label, mega: megaId, covers = [] }) => {
-              const active = [key, ...covers].some(isActive);
-              const stateClass = active ? 'text-marine' : 'text-marine-70 hover:text-marine';
-
-              return (
-                <li>
-                  {megaId ? (
-                    /*
-                     * A button, not a link: it toggles a panel, so it needs
-                     * aria-expanded — and the panel's own links are how you
-                     * reach the page itself.
-                     */
-                    <button
-                      type="button"
-                      data-nav-item
-                      data-mega-trigger={megaId}
-                      data-active={active ? '' : undefined}
-                      aria-expanded="false"
-                      aria-controls="nav-panel"
-                      class:list={[navItemClass, stateClass, 'cursor-pointer']}
-                    >
-                      {t(label)}
-                    </button>
-                  ) : (
-                    <a
-                      href={localizedPath(key, locale)}
-                      data-nav-item
-                      data-active={active ? '' : undefined}
-                      aria-current={active ? 'page' : undefined}
-                      class:list={[navItemClass, stateClass]}
-                    >
-                      {t(label)}
-                    </a>
-                  )}
-                </li>
-              );
-            })
-          }
-        </ul>
-
-        <span
-          class="pointer-events-none absolute -bottom-1 left-0 h-[3px] w-3 rounded-full bg-marine opacity-0"
-          data-nav-indicator
-          aria-hidden="true"></span>
-      </nav>
-
-      <div class="flex items-center gap-3">
-        <div class="hidden lg:flex lg:items-center lg:gap-3">
-          <LanguageSwitcher locale={locale} alternates={alternates} />
+    <div class="frame">
+      <div class="shell nb-hit">
+        <div class="bar">
           <a
-            href={localizedPath('kontakt', locale)}
-            class="btn btn-sm btn-primary"
+            href={localizedPath('home', locale)}
+            class="justify-self-start transition-opacity duration-200 hover:opacity-70"
           >
-            {t('nav.kontakt')}
+            <Logo width={104} />
           </a>
+          <NavItems locale={locale} menus={menus} />
+          <div class="actions nb-desktop">
+            <NavLanguage locale={locale} alternates={alternates} />
+            <NavContact locale={locale} faces={team.contactFaces} />
+          </div>
+          <NavToggle label={t('nav.menu.open')} />
         </div>
 
-        <button
-          type="button"
-          class="-mr-1 flex size-10 cursor-pointer items-center justify-center lg:hidden"
-          aria-expanded="false"
-          aria-controls="nav-panel"
-          data-menu-toggle
-        >
-          <span class="sr-only">{t('nav.menu.open')}</span>
-          <span class="relative block h-4 w-6" aria-hidden="true">
-            <span
-              class="absolute top-0 left-0 block h-[2px] w-6 rounded-full bg-marine transition-transform duration-300 ease-[var(--ease-out-quint)] group-data-[panel=menu]:translate-y-[7px] group-data-[panel=menu]:rotate-45"
-            ></span>
-            <span
-              class="absolute top-[7px] left-0 block h-[2px] w-6 rounded-full bg-marine transition-opacity duration-200 group-data-[panel=menu]:opacity-0"
-            ></span>
-            <span
-              class="absolute top-[14px] left-0 block h-[2px] w-6 rounded-full bg-marine transition-transform duration-300 ease-[var(--ease-out-quint)] group-data-[panel=menu]:-translate-y-[7px] group-data-[panel=menu]:-rotate-45"
-            ></span>
-          </span>
-        </button>
-      </div>
-    </div>
-
-    <div
-      id="nav-panel"
-      class="grid grid-rows-[0fr] transition-[grid-template-rows] duration-500 ease-[var(--ease-out-quint)] group-data-open:grid-rows-[1fr]"
-    >
-      <div class="overflow-hidden">
-        <div class="hidden group-data-[panel=mega]:block">
-          {/*
-            `mt-2` centres the rule in the gap. Without it the bar's own padding
-            leaves only 13px above it against 24px below, and the active marker
-            clears it by just 9px.
-          */}
-          <div class="mx-6 mt-2 h-px bg-marine-15"></div>
-          {/*
-            The panels share one grid cell so switching between them cross-fades.
-            The stack's height is set from the current panel in JS and
-            transitions, so the island eases between the tall panels and the
-            compact Über-uns one instead of always being as tall as the tallest.
-          */}
-          <div
-            class="grid overflow-hidden transition-[height] duration-500 ease-[var(--ease-out-quint)]"
-            data-mega-stack
-          >
-            {
-              megaPanels.map(([id, mega]) => {
-                const links = mega.items.map((item) => (
-                  <li>
-                    <a
-                      href={itemHref(item)}
-                      class="flex items-start gap-4 rounded-xl p-3 transition-colors duration-200 hover:bg-nebel"
-                    >
-                      {/* The Markenkern square as the item marker. */}
-                      <span class="markenkern mt-[6px] block size-3 shrink-0" aria-hidden="true"></span>
-                      <span>
-                        <span class="block font-semibold text-marine">{item.title}</span>
-                        <span class="block text-sm text-marine-70">{item.description}</span>
-                      </span>
-                    </a>
-                  </li>
-                ));
-
-                return mega.compact ? (
-                  <div
-                    data-mega-panel={id}
-                    class="invisible col-start-1 row-start-1 self-start px-6 pt-5 pb-5 opacity-0 transition-opacity duration-300 data-current:visible data-current:opacity-100"
-                  >
-                    <p class="kicker text-marine-45">{mega.heading}</p>
-                    <ul class="mt-3 grid max-w-2xl grid-cols-2 gap-x-6 gap-y-1">{links}</ul>
-                  </div>
-                ) : (
-                  <div
-                    data-mega-panel={id}
-                    class="invisible col-start-1 row-start-1 grid grid-cols-[1.15fr_1fr] gap-6 self-start px-6 pt-5 pb-6 opacity-0 transition-opacity duration-300 data-current:visible data-current:opacity-100"
-                  >
-                    <div>
-                      <p class="kicker text-marine-45">{mega.heading}</p>
-                      <ul class="mt-5 space-y-1">{links}</ul>
-                    </div>
-
-                    <div class="flex flex-col justify-between rounded-xl bg-marine p-6">
-                      <div>
-                        <p class="kicker text-hellblau">{mega.overviewHeading}</p>
-                        <p class="mt-5 text-[0.9375rem] leading-relaxed text-weiss">{mega.overviewBody}</p>
-                      </div>
-                      <a
-                        href={localizedPath(mega.overviewPage, locale)}
-                        class="group/cta mt-8 inline-flex items-center gap-3 text-[0.9375rem] font-medium text-weiss"
-                      >
-                        <span class="arrow-tile">
-                          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                            <path
-                              d="M3 8h9m0 0-3.5-3.5M12 8l-3.5 3.5"
-                              stroke="currentColor"
-                              stroke-width="1.75"
-                              stroke-linecap="round"
-                              stroke-linejoin="round"
-                            />
-                          </svg>
-                        </span>
-                        {mega.overviewCta}
-                      </a>
-                    </div>
-                  </div>
-                );
-              })
-            }
-          </div>
-        </div>
-
-        <div class="hidden group-data-[panel=menu]:block lg:hidden">
-          <div class="mx-6 h-px bg-marine-15"></div>
-          <div class="max-h-[76svh] overflow-y-auto px-6 pt-4 pb-6">
-            <nav aria-label={t('nav.primaryMobile')}>
-              <ul>
-                {
-                  MOBILE_NAV.map(({ key, label }) => (
-                    <li>
-                      <a
-                        href={localizedPath(key, locale)}
-                        aria-current={isActive(key) ? 'page' : undefined}
-                        class:list={[
-                          '-mx-3 flex items-center justify-between rounded-xl px-3 py-3 text-2xl font-medium tracking-[-0.01em] transition-colors duration-200',
-                          isActive(key) ? 'bg-nebel text-marine' : 'text-marine-70 active:bg-nebel',
-                        ]}
-                      >
-                        {t(label)}
-                        {/*
-                          The same 12x3 marker the desktop nav uses, so "you are
-                          here" reads identically on both. Trailing, so every
-                          label stays flush with the rest of the panel.
-                        */}
-                        <span
-                          class:list={[
-                            'h-[3px] w-3 shrink-0 rounded-full transition-colors duration-200',
-                            isActive(key) ? 'bg-marine' : 'bg-transparent',
-                          ]}
-                          aria-hidden="true"
-                        />
-                      </a>
-                    </li>
-                  ))
-                }
-              </ul>
-            </nav>
-
-            <div class="mt-6 flex items-center justify-between">
-              <LanguageSwitcher locale={locale} alternates={alternates} />
-              <a
-                href={localizedPath('kontakt', locale)}
-                class="btn btn-sm btn-primary"
-              >
-                {t('nav.kontakt')}
-              </a>
-            </div>
-
-            <div class="mt-6 rounded-xl bg-marine p-6">
-              <p class="kicker text-hellblau">{t('nav.card.kicker')}</p>
-              <p class="mt-3 leading-relaxed text-weiss">{t('nav.card.text')}</p>
-              <a
-                href={localizedPath('kontakt', locale)}
-                class="group/cta mt-5 inline-flex items-center gap-3 font-medium text-weiss"
-              >
-                <span
-                  class="arrow-tile"
-                >
-                  <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                    <path
-                      d="M3 8h9m0 0-3.5-3.5M12 8l-3.5 3.5"
-                      stroke="currentColor"
-                      stroke-width="1.75"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"></path>
-                  </svg>
-                </span>
-                {t('nav.card.cta')}
-              </a>
-            </div>
-          </div>
+        <div class="nb-stage">
+          {
+            menus.map((menu) => (
+              <div class="nb-panel" data-nb-panel={menu.id}>
+                <div class="panel">
+                  <NavHeading menu={menu} />
+                  {menu.id === 'about' ? (
+                    <NavTeamPanel locale={locale} menu={menu} team={team} />
+                  ) : (
+                    <>
+                      <NavRows menu={menu} />
+                      <NavCard card={menu.card} />
+                    </>
+                  )}
+                </div>
+              </div>
+            ))
+          }
+          <NavMobile locale={locale} alternates={alternates} photo={team.photo} />
         </div>
       </div>
     </div>
-  </div>
   </div>
 </header>
 
 <script>
-  /**
-   * Header behaviour: scroll state, the two panels, and the sliding marker.
-   *
-   * Vanilla JS, no framework island (DECISIONS.md §12). Initialised on
-   * `astro:page-load`, NOT DOMContentLoaded — that fires on first load and after
-   * every View Transitions navigation; using DOMContentLoaded is the most common
-   * Astro interaction bug.
-   *
-   * The script only sets attributes; all the motion is CSS.
-   */
-  function initHeader() {
-    const header = document.querySelector<HTMLElement>('[data-header]');
-    if (!header) return;
+  const OPEN_DELAY = 70;
+  const CLOSE_DELAY = 180;
 
-    const megaTriggers = [
-      ...header.querySelectorAll<HTMLButtonElement>('[data-mega-trigger]'),
+  function initNavbar(root: HTMLElement) {
+    const all = <T extends HTMLElement>(selector: string, from: HTMLElement = root) => [
+      ...from.querySelectorAll<T>(selector),
     ];
-    const megaPanels = [...header.querySelectorAll<HTMLElement>('[data-mega-panel]')];
-    const megaStack = header.querySelector<HTMLElement>('[data-mega-stack]');
-    // Nav links without a panel (Home): hovering one closes an open mega menu.
-    const plainItems = [
-      ...header.querySelectorAll<HTMLElement>('[data-nav-item]:not([data-mega-trigger])'),
-    ];
-    const menuToggle = header.querySelector<HTMLButtonElement>('[data-menu-toggle]');
+    const triggers = all<HTMLButtonElement>('[data-nb-trigger]');
+    const items = all('[data-nb-item]');
+    const panels = all('[data-nb-panel]');
+    const menuToggle = root.querySelector<HTMLButtonElement>('[data-nb-menu]');
+    const track = root.querySelector<HTMLElement>('[data-nb-track]');
+    const marker = root.querySelector<HTMLElement>('[data-nb-marker]');
 
-    // --- Panels ------------------------------------------------------------
+    const triggerFor = (id?: string) => triggers.find((el) => el.dataset.nbTrigger === id);
+    const panelFor = (id?: string) => panels.find((el) => el.dataset.nbPanel === id);
 
-    /**
-     * Size the panel stack to the current panel. Animated when switching
-     * between panels; instant when the island opens, since the island's own
-     * expansion is the motion then.
-     */
-    function sizeStack(animate: boolean) {
-      const current = megaPanels.find((panel) => panel.hasAttribute('data-current'));
-      if (!megaStack || !current) return;
-      if (!animate) megaStack.style.transition = 'none';
-      megaStack.style.height = `${current.offsetHeight}px`;
-      if (!animate) {
-        void megaStack.offsetHeight;
-        megaStack.style.transition = '';
-      }
+    /** Run a change with transitions off, so it lands in place. */
+    function instantly(change: () => void) {
+      root.dataset.instant = '';
+      change();
+      void root.offsetHeight;
+      delete root.dataset.instant;
     }
 
-    /** Reflect which mega menu (if any) is showing on the triggers and panels. */
-    function syncMega(mega?: string, animate = false) {
-      for (const trigger of megaTriggers) {
-        trigger.setAttribute('aria-expanded', String(trigger.dataset.megaTrigger === mega));
+    // --- Highlight behind the nav items ---------------------------------------
+
+    let hovered: HTMLElement | undefined;
+
+    function placeMarker() {
+      if (!marker || !track) return;
+      const target =
+        hovered ?? triggerFor(root.dataset.open) ?? items.find((el) => el.dataset.nbActive !== undefined);
+      const wasOn = marker.dataset.on !== undefined;
+      if (!target) {
+        delete marker.dataset.on;
+        return;
       }
-      for (const panel of megaPanels) {
-        panel.toggleAttribute('data-current', panel.dataset.megaPanel === mega);
-      }
-      if (mega) sizeStack(animate);
+      const place = () => {
+        const from = track.getBoundingClientRect();
+        const box = target.getBoundingClientRect();
+        marker.style.setProperty('--x', `${box.left - from.left}px`);
+        marker.style.setProperty('--w', `${box.width}px`);
+      };
+      // Appearing: fade in where it belongs rather than sliding across the bar.
+      if (wasOn) place();
+      else instantly(place);
+      marker.dataset.on = '';
     }
 
-    // Panel heights change with the island's width (scroll state, resizes).
-    const panelObserver = new ResizeObserver(() => {
-      if (isOpen('mega')) sizeStack(false);
+    for (const item of items) {
+      const enter = () => {
+        hovered = item;
+        placeMarker();
+      };
+      item.addEventListener('pointerenter', enter);
+      item.addEventListener('focus', enter);
+      item.addEventListener('blur', () => {
+        hovered = undefined;
+        placeMarker();
+      });
+    }
+    track?.addEventListener('pointerleave', () => {
+      hovered = undefined;
+      // Delayed, so leaving towards a panel doesn't flick the highlight home.
+      window.setTimeout(placeMarker, 80);
     });
-    for (const panel of megaPanels) panelObserver.observe(panel);
 
-    function openPanel(panel: 'mega' | 'menu', mega?: string) {
-      const switching = isOpen('mega') && panel === 'mega';
-      header!.dataset.panel = panel;
-      if (mega) header!.dataset.mega = mega;
-      else delete header!.dataset.mega;
-      header!.setAttribute('data-open', '');
-      syncMega(mega, switching);
-      menuToggle?.setAttribute('aria-expanded', String(panel === 'menu'));
+    // --- Opening and closing --------------------------------------------------
+
+    function measure(id = root.dataset.open) {
+      const panel = panelFor(id);
+      if (panel) root.style.setProperty('--panel-h', `${panel.offsetHeight}px`);
     }
 
-    function closePanel() {
-      header!.removeAttribute('data-open');
-      delete header!.dataset.panel;
-      for (const trigger of megaTriggers) trigger.setAttribute('aria-expanded', 'false');
-      menuToggle?.setAttribute('aria-expanded', 'false');
+    function open(id: string) {
+      window.clearTimeout(timer);
+      if (root.dataset.open === id) return;
+      loadPhotos();
+      // Switching between panels animates the height. Opening doesn't: the island
+      // growing is the motion then.
+      if (root.dataset.open) measure(id);
+      else instantly(() => measure(id));
+      root.dataset.open = id;
+      sync();
     }
 
-    const isOpen = (panel?: string, mega?: string) =>
-      header!.hasAttribute('data-open') &&
-      (!panel || header!.dataset.panel === panel) &&
-      (!mega || header!.dataset.mega === mega);
+    function close() {
+      window.clearTimeout(timer);
+      pinned = false;
+      if (!root.dataset.open) return;
+      delete root.dataset.open;
+      sync();
+    }
 
-    for (const trigger of megaTriggers) {
-      const mega = trigger.dataset.megaTrigger!;
+    function sync() {
+      const id = root.dataset.open;
+      for (const el of triggers) el.setAttribute('aria-expanded', String(el.dataset.nbTrigger === id));
+      for (const el of panels) el.toggleAttribute('data-current', el.dataset.nbPanel === id);
+      menuToggle?.setAttribute('aria-expanded', String(id === 'menu'));
+      // Only the mobile menu covers the page, so only it stops the page scrolling.
+      document.documentElement.style.overflow = id === 'menu' ? 'hidden' : '';
+      placeMarker();
+    }
 
-      trigger.addEventListener('click', () => {
-        if (isOpen('mega', mega)) closePanel();
-        else openPanel('mega', mega);
-      });
+    let timer: number | undefined;
+    /** Opened by a click: stays open until the pointer leaves or it is clicked again. */
+    let pinned = false;
 
-      // Hover opens on desktop only — a touch "hover" would fire on tap and
-      // fight the click handler.
+    for (const trigger of triggers) {
+      const id = trigger.dataset.nbTrigger!;
       trigger.addEventListener('pointerenter', (event) => {
-        if ((event as PointerEvent).pointerType === 'mouse') openPanel('mega', mega);
+        if (event.pointerType !== 'mouse') return;
+        window.clearTimeout(timer);
+        // A short wait before the first panel, so crossing the bar opens nothing.
+        if (root.dataset.open) open(id);
+        else timer = window.setTimeout(() => open(id), OPEN_DELAY);
+      });
+      trigger.addEventListener('click', () => {
+        // Hover has usually opened the panel already; the first click must not
+        // close it again.
+        if (root.dataset.open === id && pinned) close();
+        else if (root.dataset.open === id && trigger.matches(':hover')) pinned = true;
+        else if (root.dataset.open === id) close();
+        else {
+          open(id);
+          pinned = true;
+        }
       });
     }
 
-    for (const item of plainItems) {
+    for (const item of items.filter((el) => el.dataset.nbTrigger === undefined)) {
       item.addEventListener('pointerenter', (event) => {
-        if ((event as PointerEvent).pointerType === 'mouse' && isOpen('mega')) closePanel();
+        window.clearTimeout(timer);
+        if (event.pointerType === 'mouse') close();
       });
     }
 
     menuToggle?.addEventListener('click', () => {
-      if (isOpen('menu')) closePanel();
-      else openPanel('menu');
+      if (root.dataset.open === 'menu') close();
+      else open('menu');
     });
 
-    // Close when the pointer leaves the whole island, not just the trigger, so
-    // the cursor can travel down into the panel without it collapsing.
-    header.addEventListener('pointerleave', () => {
-      if (isOpen('mega')) closePanel();
+    root.addEventListener('pointerleave', (event) => {
+      if (event.pointerType !== 'mouse' || root.dataset.open === 'menu') return;
+      window.clearTimeout(timer);
+      timer = window.setTimeout(close, CLOSE_DELAY);
+    });
+    root.addEventListener('pointerenter', () => {
+      loadPhotos();
+      if (root.dataset.open) window.clearTimeout(timer);
     });
 
-    header.addEventListener('keydown', (event) => {
-      if (event.key !== 'Escape' || !isOpen()) return;
-      const opener =
-        header.dataset.panel === 'menu'
-          ? menuToggle
-          : megaTriggers.find((trigger) => trigger.dataset.megaTrigger === header.dataset.mega);
-      closePanel();
+    root.addEventListener('keydown', (event) => {
+      if (event.key !== 'Escape' || !root.dataset.open) return;
+      const opener = root.dataset.open === 'menu' ? menuToggle : triggerFor(root.dataset.open);
+      close();
       opener?.focus();
     });
-
+    root.addEventListener('focusout', (event) => {
+      const next = event.relatedTarget as Node | null;
+      if (next && !root.contains(next)) close();
+    });
     document.addEventListener('click', (event) => {
-      if (isOpen() && !header.contains(event.target as Node)) closePanel();
+      if (!root.contains(event.target as Node)) close();
     });
 
-    // --- Scroll state ------------------------------------------------------
+    // --- Photos ----------------------------------------------------------------
 
-    let ticking = false;
-    const applyScrollState = () => {
-      header.toggleAttribute('data-scrolled', window.scrollY > 4);
-      ticking = false;
-    };
-    // `passive` because this never calls preventDefault — without it the browser
-    // must wait on the listener before it can scroll.
-    window.addEventListener(
-      'scroll',
-      () => {
-        if (ticking) return;
-        ticking = true;
-        requestAnimationFrame(applyScrollState);
-      },
-      { passive: true },
-    );
-    applyScrollState();
-
-    // --- Sliding active marker ---------------------------------------------
-
-    const nav = header.querySelector<HTMLElement>('[data-nav]');
-    const indicator = header.querySelector<HTMLElement>('[data-nav-indicator]');
-    if (!nav || !indicator) return;
-
-    const items = [...nav.querySelectorAll<HTMLElement>('[data-nav-item]')];
-    if (items.length === 0) return;
-
-    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const activeItem = () => items.find((item) => item.hasAttribute('data-active')) ?? null;
-
-    /**
-     * Move the marker under `target`: a fixed-width pill centred on the item, so
-     * only `transform` changes. `animate` is false for the first placement and
-     * for resizes, so it doesn't slide in from the left on load.
-     */
-    function moveTo(target: HTMLElement | null, animate = true) {
-      if (!target) {
-        indicator!.style.opacity = '0';
-        return;
-      }
-
-      const navBox = nav!.getBoundingClientRect();
-      const box = target.getBoundingClientRect();
-      const left = box.left - navBox.left + box.width / 2 - indicator!.offsetWidth / 2;
-
-      indicator!.style.transition =
-        animate && !reduceMotion.matches
-          ? 'transform var(--duration-nav) var(--ease-out-quint), opacity 200ms linear'
-          : 'none';
-      indicator!.style.transform = `translateX(${left}px)`;
-      indicator!.style.opacity = '1';
+    // Lazy until the pointer reaches the bar, then loaded ahead of the panel.
+    let photosLoaded = false;
+    function loadPhotos() {
+      if (photosLoaded) return;
+      photosLoaded = true;
+      for (const img of all<HTMLImageElement>('img[loading="lazy"]')) img.loading = 'eager';
     }
 
-    let resetTimer: number | undefined;
-    const resetDelay = Number(nav.dataset.resetDelay ?? 60);
-    const cancelReset = () => {
-      if (resetTimer !== undefined) window.clearTimeout(resetTimer);
-      resetTimer = undefined;
-    };
-    // Delayed, so sweeping across the nav doesn't make the marker snap back and
-    // forth between each item and the active one.
-    const scheduleReset = () => {
-      cancelReset();
-      resetTimer = window.setTimeout(() => moveTo(activeItem()), resetDelay);
-    };
+    // --- Scroll and size --------------------------------------------------------
 
-    for (const item of items) {
-      item.addEventListener('pointerenter', () => {
-        cancelReset();
-        moveTo(item);
-      });
-      item.addEventListener('focus', () => {
-        cancelReset();
-        moveTo(item);
-      });
-    }
+    const applyScroll = () => root.toggleAttribute('data-scrolled', window.scrollY > 8);
+    window.addEventListener('scroll', applyScroll, { passive: true });
+    applyScroll();
 
-    nav.addEventListener('pointerleave', scheduleReset);
-    nav.addEventListener('focusout', (event) => {
-      if (!nav.contains(event.relatedTarget as Node | null)) scheduleReset();
+    const resized = new ResizeObserver(() => {
+      measure();
+      instantly(placeMarker);
     });
+    for (const panel of panels) resized.observe(panel);
+    if (track) resized.observe(track);
+    document.fonts?.ready.then(() => instantly(placeMarker));
 
-    moveTo(activeItem(), false);
-    // Fonts change text metrics after first paint, which would otherwise leave
-    // the marker measured against the fallback face.
-    document.fonts?.ready.then(() => moveTo(activeItem(), false));
-    // The shell changes width as the page scrolls, which moves every item.
-    new ResizeObserver(() => moveTo(activeItem(), false)).observe(nav);
+    // The mobile menu has no toggle on a wide screen, so don't leave it open there.
+    window.matchMedia('(min-width: 1024px)').addEventListener('change', close);
   }
 
+  /**
+   * The contact button shows one of a few faces at a time and turns to the next
+   * every few seconds: not while it is hovered, and not at all with reduced
+   * motion. Each page starts with a random one.
+   */
+  const FACE_INTERVAL = 4500;
+
+  function initFaces(root: HTMLElement) {
+    const faces = [...root.querySelectorAll<HTMLElement>('[data-face]')];
+    const button = faces[0]?.closest('a');
+    if (!button) return;
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let current = Math.floor(Math.random() * faces.length);
+    faces[current].dataset.on = '';
+
+    window.setInterval(() => {
+      if (document.hidden || reduceMotion.matches || button.matches(':hover, :focus-visible')) return;
+      const last = current;
+      current = (current + 1) % faces.length;
+      faces.forEach((face, i) => {
+        face.toggleAttribute('data-on', i === current);
+        face.toggleAttribute('data-out', i === last && last !== current);
+      });
+    }, FACE_INTERVAL);
+  }
+
+  /** `astro:page-load` also fires after a client-side navigation, so run once per header. */
+  function initHeader() {
+    const root = document.querySelector<HTMLElement>('[data-nb]');
+    if (!root || root.dataset.ready !== undefined) return;
+    root.dataset.ready = '';
+    initNavbar(root);
+    initFaces(root);
+  }
   document.addEventListener('astro:page-load', initHeader);
   initHeader();
 </script>
+
+<style>
+  .frame {
+    position: relative;
+    max-width: 90rem;
+    margin-inline: auto;
+    transition: max-width 500ms var(--ease-out-quint);
+  }
+  .nb[data-scrolled] .frame {
+    max-width: 68rem;
+  }
+  .shell {
+    overflow: clip;
+    border-radius: 1rem;
+    transition:
+      background-color 500ms var(--ease-out-quint),
+      box-shadow 500ms var(--ease-out-quint);
+  }
+  .nb[data-scrolled] .shell {
+    background: color-mix(in srgb, var(--color-weiss) 90%, transparent);
+    backdrop-filter: blur(24px);
+    box-shadow: var(--shadow-island);
+  }
+  .nb[data-open] .shell {
+    background: var(--color-weiss);
+    box-shadow: var(--shadow-panel);
+  }
+
+  /* The heading, then the links on the left and the card on the right. */
+  .panel {
+    position: relative;
+    display: grid;
+    grid-template: auto 1fr / 1fr 1fr;
+    column-gap: 1.5rem;
+    margin: 0.5rem 1.5rem 0;
+    border-top: 1px solid var(--color-marine-15);
+    padding-block: 1.25rem 1.5rem;
+  }
+  .panel > :global(:nth-child(2)) {
+    grid-area: 2 / 1;
+  }
+  .panel > :global(:nth-child(3)) {
+    grid-area: 1 / 2 / -1;
+  }
+
+  /* Equal outer columns keep the nav centred whatever the actions' width. */
+  .bar {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    height: 4rem;
+    align-items: center;
+    gap: 1rem;
+    padding-inline: 1.5rem 0.75rem;
+  }
+  @media (min-width: 64rem) {
+    .bar {
+      grid-template-columns: 1fr auto 1fr;
+      /* The contact button ends flush with the cards below it. */
+      padding-inline: 1.5rem;
+    }
+  }
+  .actions {
+    align-items: center;
+    justify-self: end;
+    gap: 0.5rem;
+  }
+  .nb :global(.nb-item) {
+    padding: 0.5rem 1rem;
+    color: var(--color-marine-70);
+    transition: color 200ms linear;
+  }
+  .nb :global(.nb-item:is(:hover, [aria-expanded='true'], [data-nb-active])) {
+    color: var(--color-marine);
+  }
+  .nb :global(.nb-marker) {
+    position: absolute;
+    bottom: -0.25rem;
+    left: -6px;
+    width: 12px;
+    height: 3px;
+    transform: translateX(calc(var(--x) + var(--w) / 2));
+    border-radius: 999px;
+    background: var(--color-marine);
+    opacity: 0;
+    transition:
+      transform var(--duration-nav) var(--ease-out-quint),
+      opacity 200ms linear;
+  }
+  .nb :global(.nb-marker[data-on]) {
+    opacity: 1;
+  }
+</style>

@@ -1,0 +1,26 @@
+---
+/** Line icons for the navbar. Paths from Lucide (ISC licence), 24 × 24. */
+interface Props {
+  name: 'language' | 'arrow';
+  size?: number;
+  class?: string;
+}
+const { name, size = 20, class: className } = Astro.props;
+
+const PATHS: Record<Props['name'], string> = {
+  language: 'm5 8 6 6 M4 14l6-6 2-3 M2 5h12 M7 2h1 M22 22l-5-10-5 10 M14 18h6',
+  arrow: 'M5 12h14 M13 6l6 6-6 6',
+};
+---
+
+<svg
+  width={size}
+  height={size}
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.6"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+  class={className}
+  aria-hidden="true"><path d={PATHS[name]}></path></svg>

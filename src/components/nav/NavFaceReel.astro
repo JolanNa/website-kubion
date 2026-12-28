@@ -1,0 +1,45 @@
+---
+import type { ImageMetadata } from 'astro';
+import NavFace from './NavFace.astro';
+
+/** One round face at a time, turning over like a coin (Header.astro). */
+interface Props {
+  faces: ImageMetadata[];
+}
+const { faces } = Astro.props;
+---
+
+<span class="reel" aria-hidden="true">
+  {faces.map((image) => <span class="item" data-face><NavFace image={image} /></span>)}
+</span>
+
+<style>
+  .reel {
+    position: relative;
+    /* Keeps the faces below the arrow badge. */
+    isolation: isolate;
+    display: block;
+    flex: none;
+    width: 2rem;
+    height: 2rem;
+    perspective: 8rem;
+  }
+  .item {
+    position: absolute;
+    inset: 0;
+    visibility: hidden;
+    border-radius: 999px;
+    backface-visibility: hidden;
+    transform: rotateY(-180deg);
+  }
+  .item:is([data-on], [data-out]) {
+    visibility: inherit;
+    transition: transform 900ms cubic-bezier(0.65, 0, 0.35, 1);
+  }
+  .item[data-on] {
+    transform: none;
+  }
+  .item[data-out] {
+    transform: rotateY(180deg);
+  }
+</style>

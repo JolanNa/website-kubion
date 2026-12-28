@@ -1,0 +1,101 @@
+/*
+ * Structure shared by the parts of the header (Header.astro and
+ * src/components/nav/). The look of each part lives in its own component.
+ */
+
+/* The site's arrow tile, but round, like the arrow of the links. */
+.nb .arrow-tile {
+  border-radius: 999px;
+}
+
+.nb {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  height: var(--header-height);
+  /* The strip beside the bar must not swallow clicks meant for the page. */
+  pointer-events: none;
+}
+.nb-hit {
+  pointer-events: auto;
+}
+
+/* Blurs the page behind an open panel. A sibling of the glass, never a parent:
+   backdrop-filter traps fixed descendants inside its own box. */
+.nb-veil {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: color-mix(in srgb, var(--color-marine) 10%, transparent);
+  backdrop-filter: blur(8px);
+  opacity: 0;
+  transition: opacity 400ms var(--ease-out-quint);
+}
+.nb[data-open] .nb-veil {
+  opacity: 1;
+}
+
+/* Panels are always laid out, so they can be measured before they are shown. */
+.nb-stage {
+  position: relative;
+  /* Not hidden: focusing a link while the panel opens would scroll it. */
+  overflow: clip;
+  height: 0;
+  transition: height 520ms var(--ease-out-quint);
+}
+.nb[data-open] .nb-stage {
+  height: var(--panel-h);
+}
+.nb-panel {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  visibility: hidden;
+  opacity: 0;
+  transition:
+    opacity 220ms linear,
+    visibility 0s 220ms;
+}
+.nb-panel[data-current] {
+  visibility: visible;
+  opacity: 1;
+  transition:
+    opacity 320ms linear 60ms,
+    visibility 0s;
+}
+
+.nb[data-instant],
+.nb[data-instant] * {
+  transition: none !important;
+}
+
+.nb-item {
+  display: block;
+  position: relative;
+  cursor: pointer;
+  white-space: nowrap;
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+
+.nb-desktop {
+  display: none;
+}
+@media (min-width: 64rem) {
+  .nb-desktop {
+    display: flex;
+  }
+  .nb .nb-mobile-only {
+    display: none;
+  }
+}
+
+/* Photos fill their card; the card clips and rounds. */
+.nb-photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}

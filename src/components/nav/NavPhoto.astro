@@ -1,0 +1,35 @@
+---
+import type { ImageMetadata } from 'astro';
+import { Image } from 'astro:assets';
+
+/**
+ * A decorative photo filling its card. Without one, a plain Marine ground.
+ *
+ * `decoding="sync"`: it loads as its menu opens, and with Astro's default
+ * ("async") the menu can be painted once without it.
+ */
+interface Props {
+  image?: ImageMetadata;
+  focus?: string;
+  /** Rendered width in px, for picking the file. */
+  width?: number;
+}
+const { image, focus = '50% 50%', width = 640 } = Astro.props;
+---
+
+{
+  image ? (
+    <Image
+      src={image}
+      alt=""
+      widths={[width, width * 2].filter((w) => w <= image.width)}
+      sizes={`${width}px`}
+      loading="lazy"
+      decoding="sync"
+      class="nb-photo"
+      style={`object-position:${focus}`}
+    />
+  ) : (
+    <span class="nb-photo bg-marine" />
+  )
+}

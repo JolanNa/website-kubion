@@ -18,13 +18,12 @@ export const UI = {
     'nav.projekte': 'Projekte',
     'nav.ueberUns': 'Über uns',
     'nav.karriere': 'Karriere',
-    'nav.kontakt': 'Kontakt',
     'nav.blog': 'Blog',
     'nav.primary': 'Hauptnavigation',
     'nav.primaryMobile': 'Hauptnavigation (mobil)',
-    'nav.card.kicker': 'Kontakt',
-    'nav.card.text': 'Sie haben ein Projekt im Kopf? Schreiben Sie uns.',
-    'nav.card.cta': 'Kontakt aufnehmen',
+    'nav.contactCta': 'Kontakt aufnehmen',
+    'nav.team.title': 'Das treibt uns an.',
+    'nav.team.text': 'Maschinen, die sehen. Prozesse, die rundlaufen.',
     'nav.impressum': 'Impressum',
     'nav.datenschutz': 'Datenschutz',
 
@@ -140,13 +139,12 @@ export const UI = {
     'nav.projekte': 'Projects',
     'nav.ueberUns': 'About us',
     'nav.karriere': 'Careers',
-    'nav.kontakt': 'Contact',
     'nav.blog': 'Blog',
     'nav.primary': 'Main navigation',
     'nav.primaryMobile': 'Main navigation (mobile)',
-    'nav.card.kicker': 'Contact',
-    'nav.card.text': 'Got a project in mind? Drop us a line.',
-    'nav.card.cta': 'Get in touch',
+    'nav.contactCta': 'Get in touch',
+    'nav.team.title': 'What drives us.',
+    'nav.team.text': 'Machines that see. Processes that run smoothly.',
     'nav.impressum': 'Imprint',
     'nav.datenschutz': 'Privacy',
 
@@ -272,7 +270,7 @@ export function useTranslations(locale: Locale) {
 }
 
 /**
- * The mega-menus — one panel per nav item that opens one.
+ * The mega-menus — one panel per nav item that opens one (Header.astro).
  *
  * Navigation chrome rather than page prose, so it lives here alongside the other
  * nav strings rather than in a content collection (DECISIONS.md §3). If these
@@ -288,32 +286,24 @@ export interface MegaItem {
   page: PageKey;
   /** Points at a section of the page, e.g. the industries on Leistungen. */
   anchor?: string;
-  /** A full path instead of `page` — used for the project entries. */
-  href?: string;
 }
 
-/**
- * A full panel lists its items beside a Marine overview card. A `compact` panel
- * (Über uns) is just the items side by side, with no card.
- */
-export type MegaPanel = {
-  heading: string;
-  /** Empty for `projekte`: Header.astro fills it from the projekte collection. */
+export interface MegaPanel {
+  /** One sentence in two shades: `start` in Marine, `rest` in grey. */
+  heading: { start: string; rest: string };
+  /** Empty for `projekte`: src/lib/navMenu.ts fills it from the projekte collection. */
   items: readonly MegaItem[];
-} & (
-  | { compact?: false; overviewHeading: string; overviewBody: string; overviewCta: string; overviewPage: PageKey }
-  | { compact: true }
-);
+  /** The Marine card on the right. It links to the page the menu belongs to. */
+  card: { text: string; cta: string };
+}
 
-export const MEGA_MENU = {
+export const MEGA_MENU: Record<Locale, Record<MegaId, MegaPanel>> = {
   de: {
     leistungen: {
-      heading: 'Unsere Expertise',
-      overviewHeading: 'Überblick',
-      overviewBody:
-        'Wir lösen Probleme in der Produktion mit Kameras, Daten und KI — von der ersten Analyse bis zum laufenden Betrieb.',
-      overviewCta: 'Alle Leistungen',
-      overviewPage: 'leistungen',
+      heading: {
+        start: 'Unsere Expertise',
+        rest: 'für Ihre Produktion, vom Kamerabild bis zum laufenden System.',
+      },
       items: [
         {
           title: 'Computer Vision',
@@ -337,33 +327,34 @@ export const MEGA_MENU = {
           anchor: 'branchen',
         },
       ],
+      card: {
+        text: 'Wir lösen Probleme in der Produktion mit Kameras, Daten und KI — von der ersten Analyse bis zum laufenden Betrieb.',
+        cta: 'Alle Leistungen',
+      },
     },
     projekte: {
-      heading: 'Projektübersicht',
-      overviewHeading: 'Aus der Praxis',
-      overviewBody:
-        'Echte Projekte aus Produktion, Logistik und Forschung — was wir gebaut haben, wie es funktioniert und was es gebracht hat.',
-      overviewCta: 'Zur Projektübersicht',
-      overviewPage: 'projekte',
+      heading: { start: 'Projekte,', rest: 'die wir mit Kunden und in der Forschung umgesetzt haben.' },
       items: [],
+      card: {
+        text: 'Echte Projekte aus Produktion, Logistik und Forschung — was wir gebaut haben, wie es funktioniert und was es gebracht hat.',
+        cta: 'Zur Projektübersicht',
+      },
     },
     about: {
-      heading: 'Wer wir sind',
-      compact: true,
+      heading: { start: 'Wer wir sind', rest: 'und wie\u00a0es\u00a0ist, bei uns zu arbeiten.' },
       items: [
         { title: 'Über uns', description: 'Team, Standort und Zusammenarbeit', page: 'ueber-uns' },
         { title: 'Karriere', description: 'Mit uns an KI-Systemen arbeiten', page: 'karriere' },
       ],
+      card: { text: 'Wir entwickeln KI aus Osnabrück und Berlin.', cta: 'Team kennenlernen' },
     },
   },
   en: {
     leistungen: {
-      heading: 'Our expertise',
-      overviewHeading: 'Overview',
-      overviewBody:
-        'We solve problems in production with cameras, data and AI — from the first analysis through to day-to-day operation.',
-      overviewCta: 'All services',
-      overviewPage: 'leistungen',
+      heading: {
+        start: 'Our expertise',
+        rest: 'for your production, from the camera image to the running system.',
+      },
       items: [
         {
           title: 'Computer vision',
@@ -387,23 +378,26 @@ export const MEGA_MENU = {
           anchor: 'industries',
         },
       ],
+      card: {
+        text: 'We solve problems in production with cameras, data and AI — from the first analysis through to day-to-day operation.',
+        cta: 'All services',
+      },
     },
     projekte: {
-      heading: 'Project overview',
-      overviewHeading: 'From practice',
-      overviewBody:
-        'Real projects from production, logistics and research — what we built, how it works and what it achieved.',
-      overviewCta: 'To the project overview',
-      overviewPage: 'projekte',
+      heading: { start: 'Projects', rest: 'we have built with customers and in research.' },
       items: [],
+      card: {
+        text: 'Real projects from production, logistics and research — what we built, how it works and what it achieved.',
+        cta: 'To the project overview',
+      },
     },
     about: {
-      heading: 'Who we are',
-      compact: true,
+      heading: { start: 'Who we are', rest: 'and what it is like to work here.' },
       items: [
         { title: 'About us', description: 'Team, location and how we work', page: 'ueber-uns' },
         { title: 'Careers', description: 'Work on AI systems with us', page: 'karriere' },
       ],
+      card: { text: 'We build AI from Osnabrück and Berlin.', cta: 'Meet the team' },
     },
   },
-} as const satisfies Record<Locale, Record<MegaId, MegaPanel>>;
+};

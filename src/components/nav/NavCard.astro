@@ -1,0 +1,23 @@
+---
+import type { NavMenu } from '../../lib/navMenu';
+import NavIcon from './NavIcon.astro';
+
+/** The blue text card on the right of a menu. */
+interface Props {
+  card: NavMenu['card'];
+}
+const { card } = Astro.props;
+// No line may start with the dash.
+const text = card.text.replaceAll(' —', '\u00a0—');
+---
+
+<a
+  href={card.href}
+  class="group/cta flex h-full flex-col justify-between gap-8 rounded-xl bg-marine p-6 text-weiss"
+>
+  <span class="text-xl leading-[1.4] font-medium tracking-[-0.015em] text-pretty">{text}</span>
+  <span class="flex items-center gap-3 text-[0.9375rem] font-medium whitespace-nowrap">
+    <span class="arrow-tile"><NavIcon name="arrow" size={18} /></span>
+    {card.cta}
+  </span>
+</a>

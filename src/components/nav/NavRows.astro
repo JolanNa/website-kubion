@@ -1,0 +1,94 @@
+---
+import type { NavMenu } from '../../lib/navMenu';
+import NavIcon from './NavIcon.astro';
+
+/**
+ * The links of a menu. The hovered one gets a ground that starts at the very
+ * border of the navbar and is round on the right, around an orange arrow disc.
+ * Ground and disc appear as one, without moving.
+ */
+interface Props {
+  menu: NavMenu;
+}
+const { menu } = Astro.props;
+---
+
+<div>
+  <ul>
+    {
+      menu.links.map((link) => (
+        <li>
+          <a href={link.href} class="row">
+            <span>
+              <span class="title">{link.title}</span>
+              <span class="desc">{link.description}</span>
+            </span>
+            <span class="disc"><NavIcon name="arrow" size={18} /></span>
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+</div>
+
+<style>
+  .row {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    min-height: 3.75rem;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    /* The same gap around the disc on all three sides. */
+    padding: 0 0.75rem;
+  }
+  .row::before {
+    content: '';
+    position: absolute;
+    /* The panel's side margin (Header.astro), out to the navbar's border. */
+    inset: 0 0 0 -1.5rem;
+    z-index: -1;
+    border-radius: 0 999px 999px 0;
+    background: var(--color-nebel);
+  }
+  .row::before,
+  .disc {
+    opacity: 0;
+    transition: opacity 160ms linear;
+  }
+  .row:is(:hover, :focus-visible)::before,
+  .row:is(:hover, :focus-visible) .disc {
+    opacity: 1;
+  }
+  .row:focus-visible {
+    outline: none;
+  }
+  .row:focus-visible::before {
+    outline: 2px solid var(--color-orange);
+    outline-offset: -2px;
+  }
+  .title {
+    display: block;
+    line-height: 1.375rem;
+    font-weight: 600;
+    letter-spacing: -0.018em;
+  }
+  .desc {
+    display: block;
+    margin-top: 0.125rem;
+    font-size: 0.875rem;
+    line-height: 1.45;
+    color: var(--color-marine-70);
+  }
+  .disc {
+    display: grid;
+    flex: none;
+    width: 2.25rem;
+    height: 2.25rem;
+    place-items: center;
+    border-radius: 999px;
+    background: linear-gradient(135deg, var(--color-orange), var(--color-orange-light));
+    color: var(--color-weiss);
+  }
+</style>

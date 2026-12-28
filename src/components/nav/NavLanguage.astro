@@ -1,0 +1,35 @@
+---
+import { LOCALES, LOCALE_TAGS, type Locale } from '../../config';
+import { localizedPath } from '../../i18n/routes';
+import { useTranslations } from '../../i18n/ui';
+import type { Alternate } from '../../lib/content';
+import NavIcon from './NavIcon.astro';
+
+/** The translate sign and the other language: one click switches. */
+interface Props {
+  locale: Locale;
+  /**
+   * The current page's counterpart in each locale. Because slugs are localised
+   * (DECISIONS.md §5), the target can't be derived from the URL — every page must
+   * pass its alternates down.
+   */
+  alternates: Alternate[];
+}
+const { locale, alternates } = Astro.props;
+const t = useTranslations(locale);
+const other = LOCALES.find((id) => id !== locale)!;
+// Pages without a counterpart (some blog posts) lead to that language's homepage.
+const alternate = alternates.find((a) => a.locale === other);
+---
+
+<a
+  href={alternate?.path ?? localizedPath('home', other)}
+  hreflang={LOCALE_TAGS[other]}
+  lang={LOCALE_TAGS[other]}
+  rel={alternate ? undefined : 'nofollow'}
+  class="flex h-11 items-center gap-2 rounded-full px-3.5 text-[0.9375rem] font-medium transition-colors duration-200 hover:bg-nebel"
+>
+  <NavIcon name="language" />
+  <span class="sr-only">{t('lang.switchTo')}</span>
+  <span class="uppercase" aria-hidden="true">{other}</span>
+</a>

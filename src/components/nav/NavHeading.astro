@@ -1,0 +1,13 @@
+---
+import type { NavMenu } from '../../lib/navMenu';
+
+/** The heading of a menu: one large sentence, starting with the menu's name. */
+interface Props {
+  menu: NavMenu;
+}
+const { heading } = Astro.props.menu;
+---
+
+<p class="max-w-[36rem] px-3 pt-1 pb-4 text-2xl leading-[1.25] font-medium tracking-[-0.025em] text-balance">
+  {heading.start} <span class="text-marine-45">{heading.rest}</span>
+</p>

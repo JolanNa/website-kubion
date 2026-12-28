@@ -1,0 +1,25 @@
+---
+import type { ImageMetadata } from 'astro';
+import NavPhoto from './NavPhoto.astro';
+
+/** One team portrait, cropped from waist-up to the head. Fills its parent. */
+interface Props {
+  image: ImageMetadata;
+}
+const { image } = Astro.props;
+---
+
+<span class="crop"><NavPhoto image={image} focus="50% 0%" width={128} /></span>
+
+<style>
+  .crop {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    border-radius: inherit;
+  }
+  .crop :global(.nb-photo) {
+    transform: scale(1.9);
+    transform-origin: 50% 18%;
+  }
+</style>

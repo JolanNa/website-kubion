@@ -1,0 +1,82 @@
+---
+import type { ImageMetadata } from 'astro';
+import type { Locale } from '../../config';
+import { localizedPath } from '../../i18n/routes';
+import { useTranslations } from '../../i18n/ui';
+import NavFaceReel from './NavFaceReel.astro';
+import NavIcon from './NavIcon.astro';
+
+/**
+ * "Kontakt aufnehmen" with a team face, taking turns, and a small orange arrow
+ * on it that grows over the face on hover.
+ */
+interface Props {
+  locale: Locale;
+  faces: ImageMetadata[];
+}
+const { locale, faces } = Astro.props;
+---
+
+<a href={localizedPath('kontakt', locale)} class="contact">
+  <span class="face">
+    <NavFaceReel faces={faces} />
+    <span class="badge"><NavIcon name="arrow" size={16} /></span>
+  </span>
+  {useTranslations(locale)('nav.contactCta')}
+</a>
+
+<style>
+  .contact {
+    display: flex;
+    height: 2.75rem;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0 1.25rem 0 0.375rem;
+    border-radius: 999px;
+    background: var(--color-marine);
+    color: var(--color-weiss);
+    white-space: nowrap;
+    font-size: 0.9375rem;
+    font-weight: 500;
+  }
+  .face {
+    position: relative;
+    display: block;
+  }
+  .badge {
+    position: absolute;
+    right: -0.25rem;
+    bottom: -0.25rem;
+    display: grid;
+    width: 1.125rem;
+    height: 1.125rem;
+    place-items: center;
+    overflow: hidden;
+    border-radius: 999px;
+    background: linear-gradient(135deg, var(--color-orange), var(--color-orange-light));
+    box-shadow: 0 0 0 2px var(--color-marine);
+    transition:
+      inset 400ms var(--ease-out-quint),
+      width 400ms var(--ease-out-quint),
+      height 400ms var(--ease-out-quint);
+  }
+  .badge :global(svg) {
+    width: 0.75rem;
+    height: 0.75rem;
+    stroke-width: 2.5;
+    transition:
+      width 400ms var(--ease-out-quint),
+      height 400ms var(--ease-out-quint);
+  }
+  .contact:is(:hover, :focus-visible) .badge {
+    right: 0;
+    bottom: 0;
+    width: 2rem;
+    height: 2rem;
+  }
+  .contact:is(:hover, :focus-visible) .badge :global(svg) {
+    width: 1rem;
+    height: 1rem;
+    stroke-width: 1.8;
+  }
+</style>

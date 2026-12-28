@@ -1,0 +1,50 @@
+---
+import type { Locale } from '../../config';
+import { localizedPath } from '../../i18n/routes';
+import { useTranslations } from '../../i18n/ui';
+import { cleanPathname, type NavMenu } from '../../lib/navMenu';
+
+/** The row of nav items with the highlight that slides between them. */
+interface Props {
+  locale: Locale;
+  menus: NavMenu[];
+  class?: string;
+}
+const { locale, menus, class: className } = Astro.props;
+const t = useTranslations(locale);
+const home = localizedPath('home', locale);
+const onHome = cleanPathname(Astro.url.pathname) === home;
+---
+
+<nav class:list={['nb-desktop relative', className]} aria-label={t('nav.primary')} data-nb-track>
+  <span class="nb-marker" data-nb-marker aria-hidden="true"></span>
+  <ul class="flex items-center">
+    <li>
+      <a
+        href={home}
+        class="nb-item"
+        data-nb-item
+        data-nb-active={onHome ? '' : undefined}
+        aria-current={onHome ? 'page' : undefined}
+      >
+        {t('nav.home')}
+      </a>
+    </li>
+    {
+      menus.map((menu) => (
+        <li>
+          <button
+            type="button"
+            class="nb-item"
+            data-nb-item
+            data-nb-trigger={menu.id}
+            data-nb-active={menu.active ? '' : undefined}
+            aria-expanded="false"
+          >
+            {menu.label}
+          </button>
+        </li>
+      ))
+    }
+  </ul>
+</nav>
