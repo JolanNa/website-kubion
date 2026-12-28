@@ -1,0 +1,90 @@
+---
+import type { Locale } from '../config';
+import type { PageSection } from '../lib/content';
+import { requireImage } from '../lib/images';
+import DraftTag from './DraftTag.astro';
+
+/**
+ * A sentence and, to its right, the logos of customers, all standing still.
+ *
+ * Copy comes from the page's `clients` section. Each line of `heading` is one
+ * line here: light, the last one bold. Each item is a customer: `title` is the
+ * name, `image` the logo. A logo needs a transparent ground, trimmed to the
+ * artwork; it serves as a stencil and takes the text colour, so every one ends up
+ * in Marine. An item without `image` shows a made-up mark beside its title.
+ */
+interface Props {
+  section: PageSection;
+  locale: Locale;
+  /** File the copy comes from, for error messages. */
+  source: string;
+  class?: string;
+}
+
+const { section, locale, source, class: className } = Astro.props;
+const lines = section.heading.split('\n');
+
+/** Stand-ins until the real logos are here: a mark on a 24 × 24 grid and a type style. */
+const STAND_INS = [
+  { mark: 'M12 1 23 12 12 23 1 12Z M12 7 7 12l5 5 5-5Z', type: 'font-bold tracking-[-0.04em]' },
+  { mark: 'M2 2h9v20H2Z M13 2h9v9h-9Z', type: 'text-[0.85em] font-medium tracking-[0.18em] uppercase' },
+  { mark: 'M12 1a11 11 0 1 0 11 11h-6a5 5 0 1 1-5-5Z', type: 'font-semibold tracking-[-0.02em]' },
+  { type: 'text-[1.15em] font-black tracking-[-0.05em] uppercase italic' },
+];
+
+let standIns = 0;
+const logos = section.items.map((item) => {
+  if (!item.image) return { name: item.title, standIn: STAND_INS[standIns++ % STAND_INS.length] };
+  const image = requireImage(item.image, source);
+  const ratio = image.width / image.height;
+  // About the same area for every logo: the wider one is, the lower it stands.
+  return { name: item.title, src: image.src, ratio, height: 2.9 / Math.sqrt(ratio) };
+});
+---
+
+<section class:list={['pt-14 pb-4 lg:pt-20 lg:pb-6', className]}>
+  <div class="mx-auto flex max-w-[84rem] flex-col gap-9 lg:flex-row lg:items-center lg:gap-14 xl:gap-24">
+    <div class="relative shrink-0">
+      <h2 class="text-[1.625rem] leading-[1.2] font-light tracking-[-0.03em] whitespace-nowrap text-marine lg:text-2xl lg:leading-[1.2] xl:text-[1.75rem] xl:leading-[1.2]">
+        {lines.map((line, i) => <Fragment><span class:list={['block', i === lines.length - 1 && 'font-bold']}>{line}</span>{' '}</Fragment>)}
+      </h2>
+      {/* Beside the logos the tag hangs below, so that it does not push the sentence off centre. */}
+      {section.draft && <DraftTag locale={locale} class="mt-4 lg:absolute lg:top-full lg:left-0" />}
+    </div>
+    <ul class="grid w-full grid-cols-2 items-center gap-x-6 gap-y-7 text-xl text-marine sm:flex sm:justify-between lg:text-[0.9375rem] xl:text-xl 2xl:text-[1.375rem]">
+      {
+        logos.map((logo) => (
+          <li class="flex">
+            {logo.src ? (
+              <span
+                role="img"
+                aria-label={logo.name}
+                class="stencil"
+                style={`--logo:url("${logo.src}");--ratio:${logo.ratio};--height:${logo.height.toFixed(2)}em`}
+              />
+            ) : (
+              <span class="inline-flex items-center gap-[0.4em] leading-none whitespace-nowrap">
+                {logo.standIn?.mark && (
+                  <svg viewBox="0 0 24 24" class="size-[1.15em] shrink-0" fill="currentColor" fill-rule="evenodd" aria-hidden="true">
+                    <path d={logo.standIn.mark} />
+                  </svg>
+                )}
+                <span class={logo.standIn?.type}>{logo.name}</span>
+              </span>
+            )}
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+</section>
+
+<style>
+  .stencil {
+    display: block;
+    height: var(--height);
+    aspect-ratio: var(--ratio);
+    background: currentColor;
+    mask: var(--logo) center / contain no-repeat;
+  }
+</style>

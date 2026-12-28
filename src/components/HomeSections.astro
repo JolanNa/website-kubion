@@ -4,8 +4,8 @@ import type { Locale } from '../config';
 import { ctaHref, getPosts, pageSection, postPath } from '../lib/content';
 import { useTranslations } from '../i18n/ui';
 import ArrowLink from './ArrowLink.astro';
+import ClientLogos from './ClientLogos.astro';
 import CtaPanel from './CtaPanel.astro';
-import DraftTag from './DraftTag.astro';
 import PhotoCarousel from './PhotoCarousel.astro';
 import Placeholder from './Placeholder.astro';
 import SectionHeader from './SectionHeader.astro';
@@ -47,23 +47,7 @@ const wrap = 'mx-auto max-w-[84rem]';
 const gutter = 'px-4 sm:px-16 lg:px-20';
 ---
 
-<section class:list={[gutter, 'py-14 lg:py-20']}>
-  <div class:list={[wrap, 'flex flex-col gap-8 lg:flex-row lg:items-center lg:gap-16']}>
-    <h2 class="flex shrink-0 flex-wrap items-center gap-4">
-      <span class="kicker text-marine-70">{clients.kicker ?? clients.heading}</span>
-      {clients.draft && <DraftTag locale={locale} />}
-    </h2>
-    <ul class="grid flex-1 grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
-      {
-        clients.items.map(() => (
-          <li>
-            <Placeholder label={t('placeholder.logo')} class="h-14 rounded-lg" />
-          </li>
-        ))
-      }
-    </ul>
-  </div>
-</section>
+<ClientLogos section={clients} locale={locale} source={source} class={gutter} />
 
 <section class:list={[gutter, 'py-14 lg:py-24']}>
   <div class={wrap}>

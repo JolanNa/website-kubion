@@ -59,6 +59,9 @@ Steps:
 - [ ] **No draft content left.** No `draft: true` in `src/content/pages/` (each one renders
       a visible "Entwurf" tag), no `<Placeholder>` hatched boxes, no placeholder team
       members, and the contact form is wired up (`DECISIONS.md` §7) instead of disabled.
+- [ ] **Real customer logos on the homepage.** Only AWIGO is real; "Kunde 2" to "Kunde 5" are
+      invented stand-ins (`sections.clients` in `src/content/pages/home/`). The sentence beside
+      them names a print shop and says our AI runs at these companies: check that it fits everyone shown.
 - [ ] `hreflang` DE/EN pairs plus `x-default` correct on every page
 - [ ] Clean URLs verified live: `/leistungen` resolves, `/leistungen/` 301s to it, and
       `/leistungen.html` 301s to it too (`DECISIONS.md` §6) — otherwise duplicate content
