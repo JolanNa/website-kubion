@@ -4,7 +4,7 @@ import type { Locale } from '../config';
 import { getTeam, loadPage, pageAlternates } from '../lib/content';
 import { requireImage, resolveImage } from '../lib/images';
 import BaseLayout from '../layouts/BaseLayout.astro';
-import AboutHero from './AboutHero.astro';
+import PageHero from './PageHero.astro';
 import AboutStats from './AboutStats.astro';
 import CtaPanel from './CtaPanel.astro';
 import DraftTag from './DraftTag.astro';
@@ -62,13 +62,7 @@ function initials(name: string): string {
 >
   <ScrollMotion />
 
-  {/*
-    The hero fills the first screen on this page, so the first statement only
-    comes into view once the reader scrolls.
-  */}
-  <div class="flex min-h-[calc(100svh-var(--header-height))] flex-col justify-center">
-    <AboutHero hero={hero} locale={locale} source={source} />
-  </div>
+  <PageHero hero={hero} locale={locale} source={source} />
 
   <section class="px-4 pt-20 sm:px-16 lg:px-20 lg:pt-32">
     <Statement text={about.statement.text} locale={locale} draft={about.statement.draft} />

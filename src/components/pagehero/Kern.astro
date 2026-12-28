@@ -1,0 +1,26 @@
+---
+/**
+ * The Markenkern at the top right of a subpage, with a small gesture of fine
+ * lines that says what the page is about. It moves once, when the page opens.
+ *
+ *   focus    corner brackets close in on it, like a camera's (Computer Vision)
+ *   sliders  the last of three sliders to find its place (Prozessoptimierung)
+ *   grid     it steps out of a grid it does not fit (Datenprojekte)
+ *
+ * Without a gesture it simply stands there. All sizes are in ems, and one em is
+ * the Kern's side; see pagehero.css.
+ */
+export type Gesture = 'focus' | 'sliders' | 'grid';
+interface Props {
+  gesture?: Gesture;
+}
+
+const { gesture } = Astro.props;
+/** How many pieces each gesture is drawn with. */
+const pieces = { focus: 4, sliders: 3, grid: 9 };
+---
+
+<div class="kern absolute top-8 right-6 sm:right-12 lg:top-12 lg:right-16" data-gesture={gesture}>
+  {gesture && <div class="kern-marks">{Array.from({ length: pieces[gesture] }, () => <i />)}</div>}
+  <div class="kern-square markenkern"></div>
+</div>

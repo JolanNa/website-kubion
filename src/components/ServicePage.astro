@@ -1,6 +1,8 @@
 ---
 import type { Locale } from '../config';
-import type { PageKey } from '../i18n/routes';
+import type { ComponentProps } from 'astro/types';
+import { localizedPath, type PageKey } from '../i18n/routes';
+import { useTranslations } from '../i18n/ui';
 import { loadPage, pageAlternates } from '../lib/content';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import PageHero from './PageHero.astro';
@@ -16,6 +18,14 @@ interface Props {
 }
 
 const { pageKey, locale } = Astro.props;
+const t = useTranslations(locale);
+
+/** What the Markenkern does in the hero of each service. */
+const gestures: Partial<Record<PageKey, ComponentProps<typeof PageHero>['gesture']>> = {
+  'computer-vision': 'focus',
+  prozessoptimierung: 'sliders',
+  datenprojekte: 'grid',
+};
 
 const entry = await loadPage(pageKey, locale);
 const { hero } = entry.data;
@@ -32,6 +42,12 @@ if (!hero) {
   ogImage={entry.data.ogImage}
   noindex={entry.data.noindex}
 >
-  <PageHero hero={hero} locale={locale} source={`src/content/pages/${entry.id}.mdx`} />
+  <PageHero
+    hero={hero}
+    parent={pageKey === 'leistungen' ? undefined : { href: localizedPath('leistungen', locale), label: t('nav.leistungen') }}
+    gesture={gestures[pageKey]}
+    locale={locale}
+    source={`src/content/pages/${entry.id}.mdx`}
+  />
   <PageSections entry={entry} locale={locale} />
 </BaseLayout>

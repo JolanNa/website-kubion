@@ -9,11 +9,12 @@ import { useTranslations } from '../i18n/ui';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import AuthorCard from './AuthorCard.astro';
 import CtaPanel from './CtaPanel.astro';
+import PageHero from './PageHero.astro';
 import Placeholder from './Placeholder.astro';
 
 /**
- * A blog article in a classic layout: back link, meta line, headline and lead,
- * a wide hero image, then the article with a narrow sidebar on its left: the
+ * A blog article in a classic layout: the PageHero with date and reading time,
+ * a wide image, then the article with a narrow sidebar on its left: the
  * author's compact box (portrait, name, role, project team) and a sticky table of contents.
  * Further posts and the CTA panel close the page.
  */
@@ -57,8 +58,6 @@ const dateFormat = new Intl.DateTimeFormat(locale === 'de' ? 'de-DE' : 'en-GB', 
   day: 'numeric',
 });
 
-const arrow = 'M3 8h9m0 0-3.5-3.5M12 8l-3.5 3.5';
-
 // BlogPosting structured data — helps Google render article rich results.
 const structuredData = {
   '@context': 'https://schema.org',
@@ -84,52 +83,18 @@ const structuredData = {
   structuredData={structuredData}
 >
   <article class="blog-post">
-    <header class="px-4 pt-20 sm:px-16 sm:pt-28 lg:px-20 lg:pt-36">
-      <div class="mx-auto max-w-[84rem]">
-        <a
-          href={localizedPath('blog', locale)}
-          class="group inline-flex items-center gap-3 text-sm font-medium text-marine-70 transition-colors hover:text-marine"
-        >
-          <svg
-            viewBox="0 0 16 16"
-            class="size-4 rotate-180 transition-transform duration-300 group-hover:-translate-x-1"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.6"
-            aria-hidden="true"
-          >
-            <path d={arrow} stroke-linecap="round" stroke-linejoin="round" />
-          </svg>
-          {t('blog.back')}
-        </a>
+    <PageHero
+      hero={{ eyebrow: entry.data.tags.join(', ') || undefined, headline: entry.data.title, intro: entry.data.description }}
+      parent={{ href: localizedPath('blog', locale), label: t('nav.blog') }}
+    >
+      <span slot="eyebrow" class="sm:ml-3">
+        <time datetime={entry.data.publishedAt.toISOString()}>{dateFormat.format(entry.data.publishedAt)}</time>
+        {' · '}
+        {minutes} {t('blog.minRead')}
+      </span>
+    </PageHero>
 
-        <p class="mt-10 flex flex-wrap items-center gap-x-4 gap-y-3 lg:mt-14">
-          <span class="flex items-center gap-3">
-            <span class="markenkern size-3 shrink-0" aria-hidden="true" />
-            <span class="kicker font-bold!">{t('nav.blog')}</span>
-          </span>
-          {entry.data.tags.map((tag) => <span class="kicker rounded-full bg-nebel px-3 py-1">{tag}</span>)}
-          <span class="kicker text-marine-70">
-            <time datetime={entry.data.publishedAt.toISOString()}>
-              {dateFormat.format(entry.data.publishedAt)}
-            </time>
-            {' · '}
-            {minutes} {t('blog.minRead')}
-          </span>
-        </p>
-
-        <h1
-          class="mt-6 max-w-[22ch] text-[clamp(2.25rem,5vw,4.5rem)] leading-[1] font-black tracking-[-0.035em] text-balance max-sm:hyphens-auto"
-        >
-          {entry.data.title}
-        </h1>
-        <p class="mt-6 max-w-[62ch] text-lg leading-relaxed text-pretty text-marine-70 sm:text-xl">
-          {entry.data.description}
-        </p>
-      </div>
-    </header>
-
-    <div class="px-4 pt-12 lg:pt-16">
+    <div class="px-4 pt-4">
       {
         heroImage ? (
           <figure>

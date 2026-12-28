@@ -278,8 +278,9 @@ a font family.
   `font-display` stays `swap`. If any flash of the fallback is unacceptable, `display:
   'optional'` removes it entirely — at the cost of visitors on slow connections never seeing
   Geist on that page load.
-- **Markenkern (§05)**: square, 135° `#FF6A00 → #FF9A3D`, no radius, 24–32px on the web, used
-  once per page as the marker left of the hero kicker.
+- **Markenkern (§05)**: square, 135° `#FF6A00 → #FF9A3D`, no radius. On subpages it stands
+  at the top right of the hero, 24px on phones and 44px on wide screens; on the service pages and
+  some projects with a small gesture (`src/components/pagehero/Kern.astro`).
 - **Wordmark (§08)**: drawn, never typeset — rendered from the supplied SVG in
   `src/components/Logo.astro`. Its fill is `currentColor`, giving the two sanctioned
   colourways (white on Marine, Marine on light) and making the forbidden orange version

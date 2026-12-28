@@ -11,9 +11,9 @@ import JobList from './JobList.astro';
 import PageHero from './PageHero.astro';
 
 /**
- * A job posting, laid out like the Über-uns and Karriere pages: the white
- * PageHero with the apply button and key facts, the tasks and profile next to a sticky "at a glance" box,
- * benefits and a word about kubion, the other open roles, and an apply panel.
+ * A job posting, laid out like the Über-uns and Karriere pages: the PageHero
+ * with the apply link and key facts, the tasks and profile next to a sticky
+ * "at a glance" box, benefits and a word about kubion, the other open roles, and an apply panel.
  *
  * Copy comes from src/content/jobs/<slug>/<locale>.mdx.
  */
@@ -44,24 +44,18 @@ const backHref = `${localizedPath('karriere', locale)}#stellen`;
   noindex={job.noindex || job.draft}
 >
   <PageHero
-    hero={{ eyebrow: job.kicker, headline: job.title, intro: job.intro }}
-    back={{ href: backHref, label: t('jobs.back') }}
+    hero={{
+      eyebrow: job.kicker,
+      headline: job.title,
+      intro: job.intro,
+      primaryCta: { label: t('jobs.apply'), href: applyHref },
+    }}
+    parent={{ href: backHref, label: t('nav.karriere') }}
+    facts={job.facts}
+    locale={locale}
+    source={source}
   >
-    {job.draft && <DraftTag slot="eyebrow" locale={locale} />}
-    <div class="mt-10 flex flex-wrap items-center gap-x-8 gap-y-6">
-      <a href={applyHref} class="btn btn-primary">
-        {t('jobs.apply')}
-      </a>
-      {
-        job.facts.length > 0 && (
-          <ul class="flex flex-wrap gap-2">
-            {job.facts.map((fact) => (
-              <li class="kicker rounded-full border border-marine-15 px-4 py-2 text-marine-70">{fact.value}</li>
-            ))}
-          </ul>
-        )
-      }
-    </div>
+    {job.draft && <DraftTag slot="eyebrow" locale={locale} dark />}
   </PageHero>
 
   <section class="px-4 py-20 sm:px-16 lg:px-20 lg:py-32">

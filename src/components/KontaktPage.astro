@@ -7,7 +7,7 @@ import DraftTag from './DraftTag.astro';
 import PageHero from './PageHero.astro';
 
 /**
- * The Kontakt page: the white PageHero, then the contact details (same values
+ * The Kontakt page: the PageHero, then the contact details (same values
  * as the footer) beside the form.
  *
  * The form is a disabled sketch — it has no handler yet (DECISIONS.md §7), so
@@ -37,7 +37,7 @@ const field =
 >
   <PageHero hero={{ eyebrow: entry.data.title, headline: details.heading }} />
 
-  <section class="px-4 sm:px-16 lg:px-20">
+  <section class="px-4 pt-14 sm:px-16 lg:px-20 lg:pt-20">
     <div class="mx-auto grid max-w-[84rem] gap-12 lg:grid-cols-2 lg:gap-16">
       <div>
         <dl class="border-t border-marine-15">

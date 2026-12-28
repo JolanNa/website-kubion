@@ -135,6 +135,8 @@ const pages = defineCollection({
     hero: z
       .object({
         headline: z.string(),
+        /** Words of the headline that stand out in white (subpages, PageHero.astro). */
+        highlight: z.string().optional(),
         subline: z.string().optional(),
         /** Small uppercase label above the headline. */
         eyebrow: z.string().optional(),
@@ -274,6 +276,8 @@ const projekte = defineCollection({
     urlSlug: z.string().optional(),
     /** Short name for the Projekte dropdown in the header; falls back to the title. */
     navTitle: z.string().optional(),
+    /** Words of the title that stand out in white in the hero. */
+    titleHighlight: z.string().optional(),
     /** Customer project or research project — each gets its own block on the index. */
     kind: z.enum(['kunde', 'forschung']).default('kunde'),
     /** Small mono label on cards and in the hero, e.g. "Computer Vision". */

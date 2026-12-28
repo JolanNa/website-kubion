@@ -1,6 +1,7 @@
 ---
 import { render, type CollectionEntry } from 'astro:content';
 import { Image } from 'astro:assets';
+import type { ComponentProps } from 'astro/types';
 import type { Locale } from '../config';
 import { localizedPath } from '../i18n/routes';
 import { getProjekte, projektAlternates, projektPath } from '../lib/content';
@@ -16,7 +17,7 @@ import ScrollMotion from './ScrollMotion.astro';
 
 /**
  * A project page, following the structure of the old kubion.io project pages:
- * a Marine hero (kind, technology, title, lead, key facts, partner), the
+ * the PageHero (kind, technology, title, lead, key facts, partner), the
  * ProjektAnimation, overview and approach as one card with the page image (or a
  * placeholder) beside it, BioBlick's step-by-step tour, the results on a Marine panel,
  * similar use cases, the funding notice where there is one, the FAQ, further
@@ -42,14 +43,23 @@ const pageImage = resolveImage(data.pageImage);
 const logo = resolveImage(data.logo);
 const partnerLogo = resolveImage(data.partner?.logo);
 
-const kind = data.kind === 'forschung' ? t('projekte.research') : t('projekte.customer');
+const research = data.kind === 'forschung';
+
+/** What the Markenkern does in the hero, by the project's technology. */
+const gestures: Record<string, ComponentProps<typeof PageHero>['gesture']> = {
+  'Computer Vision': 'focus',
+  'Deep Learning': 'sliders',
+  'Data Science': 'grid',
+};
 
 const facts = [
+  { label: data.keyFigure?.label ?? '', value: data.keyFigure?.value },
   { label: t('projekte.industry'), value: data.industry },
   { label: t('projekte.client'), value: data.client },
   { label: t('projekte.year'), value: data.year?.toString() },
-  { label: t('projekte.services'), value: data.services.join(' · ') || undefined },
-].filter((fact) => fact.value);
+  { label: t('projekte.services'), value: data.services.join(', ') },
+  { label: data.partner?.label ?? '', value: data.partner?.name, logo: partnerLogo },
+];
 
 const intro = [data.overview, data.approach].filter((block) => block !== undefined);
 
@@ -95,62 +105,23 @@ const wrap = 'mx-auto max-w-[84rem]';
 
   <article>
     <PageHero
-      hero={{ eyebrow: kind, headline: data.title, intro: data.description }}
-      back={{ href: localizedPath('projekte', locale), label: t('projekte.back') }}
-    >
-      {
-        data.technology && (
-          <span slot="eyebrow" class="kicker rounded-full border border-marine-15 px-3 py-1 text-marine-70">
-            {data.technology}
-          </span>
-        )
-      }
-
-      {
-        (facts.length > 0 || data.partner) && (
-          <dl
-            class:list={[
-              'mt-12 grid gap-6 border-t border-marine-15 pt-8 text-sm sm:grid-cols-2 lg:mt-16',
-              facts.length + (data.partner ? 1 : 0) > 2 ? 'lg:grid-cols-3' : '',
-            ]}
-          >
-            {facts.map((fact) => (
-              <div>
-                <dt class="kicker text-marine-70">{fact.label}</dt>
-                <dd class="mt-2 font-medium text-marine">{fact.value}</dd>
-              </div>
-            ))}
-            {data.partner && (
-              <div>
-                <dt class="kicker text-marine-70">{data.partner.label}</dt>
-                <dd class="mt-2 flex items-center gap-4 font-medium text-marine">
-                  {partnerLogo && (
-                    <span class="rounded-lg border border-marine-15 bg-weiss px-3 py-1.5">
-                      <Image src={partnerLogo} alt="" widths={[160, 320]} sizes="5rem" class="h-9 w-auto" loading="eager" />
-                    </span>
-                  )}
-                  {data.partner.name}
-                </dd>
-              </div>
-            )}
-          </dl>
-        )
-      }
-
-      {
-        logo && (
-          <Image
-            slot="aside"
-            src={logo}
-            alt={data.logoAlt ?? ''}
-            widths={[320, 640]}
-            sizes="(min-width: 1024px) 22rem, 16rem"
-            class="mx-auto w-64 rounded-3xl lg:w-full lg:max-w-[22rem]"
-            loading="eager"
-          />
-        )
-      }
-    </PageHero>
+      hero={{
+        eyebrow: data.technology,
+        headline: data.title,
+        highlight: data.titleHighlight,
+        intro: data.description,
+        primaryCta: { label: t('projekte.contact'), page: 'kontakt' },
+      }}
+      parent={{
+        href: `${localizedPath('projekte', locale)}${research ? '#forschung' : ''}`,
+        label: t(research ? 'projekte.researchAll' : 'projekte.customerAll'),
+      }}
+      gesture={gestures[data.technology ?? '']}
+      facts={facts}
+      logo={logo && { src: logo, alt: data.logoAlt ?? '' }}
+      locale={locale}
+      source={`src/content/projekte/${entry.id}.mdx`}
+    />
 
     {
       data.animation && data.animation !== 'bioblick' && (
@@ -250,7 +221,7 @@ const wrap = 'mx-auto max-w-[84rem]';
           <div data-scroll-reveal class="rounded-3xl bg-marine px-6 py-16 text-weiss sm:px-12 lg:px-16 lg:py-24">
             <div class:list={[wrap, 'grid gap-12 lg:grid-cols-12 lg:gap-16']}>
               <div class="lg:col-span-5">
-                <p class="kicker text-hellblau">{kind}</p>
+                <p class="kicker text-hellblau">{t(research ? 'projekte.research' : 'projekte.customer')}</p>
                 <h2 class="mt-6 text-4xl leading-[0.95] font-black tracking-[-0.03em] sm:text-6xl">
                   {data.results.heading}
                 </h2>
