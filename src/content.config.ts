@@ -51,7 +51,7 @@ const section = z.object({
     .enum([
       'rows',
       'cards',
-      'chips',
+      'carousel',
       'steps',
       'split',
       'vision-system',
@@ -76,7 +76,7 @@ const section = z.object({
         /** `vision-system`, `vision-tasks`: the piece of the visual this item describes. */
         part: z.string().optional(),
         points: z.array(z.string()).default([]),
-        /** Photo for the photo carousel: a path under src/assets/uploads/. */
+        /** Photo for the `carousel` layout: a path under src/assets/uploads/. */
         image: z.string().optional(),
         imageAlt: z.string().optional(),
         ...link,
@@ -140,6 +140,11 @@ const pages = defineCollection({
         eyebrow: z.string().optional(),
         /** Footnote under the hero, e.g. the location line. */
         note: z.string().optional(),
+        /**
+         * Homepage intro: the lines of the viewfinder's inference log, typed in
+         * one after another. Without them the intro runs without a log.
+         */
+        introSteps: z.array(z.string()).max(4).optional(),
         /** Longer intro paragraph next to the headline (Über-uns hero). */
         body: z.string().optional(),
         primaryCta: cta.optional(),
@@ -226,27 +231,29 @@ const pages = defineCollection({
           text: z.string().optional(),
           items: z.array(z.object({ title: z.string(), text: z.string() })),
         }),
-        /** Open roles; each row links to the posting or a pre-filled e-mail. */
+        /** Team photos that run past as an endless strip, below the intro. */
+        gallery: photoStrip,
+        /** Heading of the open roles; the roles themselves are the `jobs` collection. */
         jobs: z.object({
           draft: z.boolean().default(false),
           kicker: z.string().optional(),
           heading: z.string(),
           text: z.string().optional(),
-          /** Where applications go; shown as a link under the intro. */
+          /** Where applications go; shown as a link next to the heading. */
           email: z.email().optional(),
-          items: z.array(
-            z.object({
-              title: z.string(),
-              /** Small mono label: department, location, hours. */
-              meta: z.string().optional(),
-              ...link,
-            }),
-          ),
         }),
         cta: ctaPanel,
       })
       .optional(),
   }),
+});
+
+/** A block of a project page: heading, intro and labelled points. */
+const projectBlock = z.object({
+  heading: z.string(),
+  text: z.string().optional(),
+  /** A point without `text` is a plain statement rather than a labelled one. */
+  points: z.array(z.object({ title: z.string(), text: z.string().optional() })).default([]),
 });
 
 /**
@@ -265,14 +272,81 @@ const projekte = defineCollection({
      * to override the entry id — which would erase the locale from the id.
      */
     urlSlug: z.string().optional(),
-    client: z.string(),
-    year: z.number().int(),
+    /** Short name for the Projekte dropdown in the header; falls back to the title. */
+    navTitle: z.string().optional(),
+    /** Customer project or research project — each gets its own block on the index. */
+    kind: z.enum(['kunde', 'forschung']).default('kunde'),
+    /** Small mono label on cards and in the hero, e.g. "Computer Vision". */
+    technology: z.string().optional(),
+    /** Industry or setting, shown in the facts box; for when the client stays anonymous. */
+    industry: z.string().optional(),
+    client: z.string().optional(),
+    year: z.number().int().optional(),
     services: z.array(z.string()).default([]),
-    heroImage: z.string(),
-    heroImageAlt: z.string(),
+    /** Photo for the cards on the index and under "Weitere Projekte"; a placeholder without one. */
+    heroImage: z.string().optional(),
+    heroImageAlt: z.string().optional(),
+    /**
+     * The image beside the overview on the project page, anchored top-left and
+     * cropped at the right and bottom (made for screenshots). Without one the
+     * page shows a placeholder; heroImage is for cards.
+     */
+    pageImage: z.string().optional(),
+    pageImageAlt: z.string().optional(),
+    /** `false` lists the project on the index without a page of its own. */
+    detail: z.boolean().default(true),
+    /**
+     * The explainer animation. `bioblick` is the step-by-step product tour
+     * (BioBlickSteps.astro, copy from `steps`); the others are ProjektAnimation.astro.
+     */
+    animation: z.enum(['bioblick', 'druck', 'lager', 'precursor']).optional(),
+    /** Copy for a step-by-step explainer: heading, intro and one entry per step. */
+    steps: z
+      .object({
+        heading: z.string(),
+        text: z.string().optional(),
+        items: z.array(z.object({ title: z.string(), text: z.string() })),
+      })
+      .optional(),
+    /** Customer or partner the project was built with, shown in the hero. */
+    partner: z
+      .object({ label: z.string(), name: z.string(), logo: z.string(), href: z.string().optional() })
+      .optional(),
+    /** Square-ish project logo, shown in the hero instead of the facts (research projects). */
+    logo: z.string().optional(),
+    logoAlt: z.string().optional(),
+    /** One headline figure from the results, e.g. "~30 %" — shown large in the results panel. */
+    keyFigure: z.object({ value: z.string(), label: z.string() }).optional(),
+    /**
+     * The fixed parts of a project page (ProjektDetail.astro): overview and
+     * approach side by side, results on Marine, related use cases on Nebel.
+     * The MDX body, if any, runs as free prose above them.
+     */
+    overview: projectBlock.optional(),
+    approach: projectBlock.optional(),
+    results: projectBlock.optional(),
+    useCases: projectBlock.optional(),
+    /** Funding notice with the funders' logos — required wording for EFRE projects. */
+    funding: z
+      .object({
+        heading: z.string(),
+        text: z.string(),
+        logos: z.string(),
+        logosAlt: z.string(),
+        poster: z.object({ label: z.string(), href: z.string() }).optional(),
+      })
+      .optional(),
     gallery: z
       .array(z.object({ src: z.string(), alt: z.string() }))
       .default([]),
+    /** Overrides the heading and text of the closing CTA panel. */
+    cta: z
+      .object({ heading: z.string(), text: z.string().optional(), primaryLabel: z.string().optional() })
+      .optional(),
+    /** Questions a prospective customer might ask; rendered as an accordion with FAQPage data. */
+    faq: z.array(z.object({ question: z.string(), answer: z.string() })).default([]),
+    /** Intro under the FAQ heading. */
+    faqText: z.string().optional(),
     featured: z.boolean().default(false),
     /** Lower sorts first on the index page. */
     order: z.number().default(999),
@@ -281,6 +355,53 @@ const projekte = defineCollection({
 });
 
 /**
+ * Stellenanzeigen — in the repo, like Projekte. Listed on the Karriere page,
+ * each with its own page at /karriere/<slug> (src/components/JobDetail.astro).
+ *
+ * Layout: src/content/jobs/<slug>/<locale>.mdx
+ */
+const jobs = defineCollection({
+  loader: glob({ pattern: '**/[^_]*.mdx', base: './src/content/jobs' }),
+  schema: z.object({
+    ...seo,
+    /** Localised URL slug. See the note on urlSlug in the projekte collection. */
+    urlSlug: z.string().optional(),
+    /** Small label above the title, e.g. the team. */
+    kicker: z.string().optional(),
+    /** One line under the title in lists, e.g. "Vollzeit · Osnabrück · Hybrid". */
+    meta: z.string(),
+    /** Highlighted on the Karriere page, above the other roles. */
+    featured: z.boolean().default(false),
+    /** Key facts, shown as chips in the hero and in the "at a glance" box. */
+    facts: z.array(z.object({ label: z.string(), value: z.string() })).default([]),
+    /** The opening paragraph in the hero. */
+    intro: z.string(),
+    /** Tasks, profile and the like: a heading with bullet points. */
+    sections: z
+      .array(
+        z.object({
+          heading: z.string(),
+          text: z.string().optional(),
+          points: z.array(z.string()).default([]),
+        }),
+      )
+      .default([]),
+    benefits: z.object({ heading: z.string(), items: z.array(z.string()) }).optional(),
+    about: z.object({ heading: z.string(), text: z.string() }).optional(),
+    /** The closing panel; the button opens an e-mail to `email`. */
+    apply: z.object({
+      heading: z.string(),
+      text: z.string().optional(),
+      email: z.email(),
+    }),
+    /** Lower sorts first. */
+    order: z.number().default(999),
+    draft: z.boolean().default(false),
+  }),
+});
+
+/**
+ * Tier 2 — CMS-managed collections/**
  * Tier 2 — CMS-managed collections (DECISIONS.md §3, §4).
  *
  * Note the id shape differs from the repo collections above: Sveltia's
@@ -309,6 +430,8 @@ const blog = defineCollection({
      * A value that matches nobody is printed as a plain name.
      */
     author: z.string().optional(),
+    /** `translationKey`s of further team members who worked on the project. */
+    contributors: z.array(z.string()).default([]),
     /** A few sentences shown in a box ahead of the article body. */
     summary: z.string().optional(),
     heroImage: z.string().optional(),
@@ -332,4 +455,4 @@ const team = defineCollection({
   }),
 });
 
-export const collections = { pages, projekte, blog, team };
+export const collections = { pages, projekte, jobs, blog, team };

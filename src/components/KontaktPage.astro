@@ -5,10 +5,10 @@ import { useTranslations } from '../i18n/ui';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import DraftTag from './DraftTag.astro';
 import PageHero from './PageHero.astro';
-import SectionHeader from './SectionHeader.astro';
 
 /**
- * The Kontakt page: contact details beside the form.
+ * The Kontakt page: the white PageHero, then the contact details (same values
+ * as the footer) beside the form.
  *
  * The form is a disabled sketch — it has no handler yet (DECISIONS.md §7), so
  * it must not look submittable.
@@ -21,10 +21,6 @@ const { locale } = Astro.props;
 const t = useTranslations(locale);
 
 const entry = await loadPage('kontakt', locale);
-const source = `src/content/pages/${entry.id}.mdx`;
-const { hero } = entry.data;
-if (!hero) throw new Error(`The Kontakt page needs a \`hero\` block in ${source}.`);
-
 const details = pageSection(entry, 'details');
 
 const field =
@@ -39,22 +35,36 @@ const field =
   ogImage={entry.data.ogImage}
   noindex={entry.data.noindex}
 >
-  <PageHero hero={hero} />
+  <PageHero hero={{ eyebrow: entry.data.title, headline: details.heading }} />
 
-  <section class="px-4 pt-20 sm:px-16 lg:px-20 lg:pt-32">
+  <section class="px-4 sm:px-16 lg:px-20">
     <div class="mx-auto grid max-w-[84rem] gap-12 lg:grid-cols-2 lg:gap-16">
       <div>
-        <SectionHeader section={details} locale={locale} />
-        <dl class="mt-12 border-t border-marine-15">
+        <dl class="border-t border-marine-15">
           {
             details.items.map((item) => (
               <div class="grid gap-1 border-b border-marine-15 py-5 sm:grid-cols-[10rem_1fr] sm:gap-6">
                 <dt class="kicker pt-1 text-marine-70">{item.title}</dt>
-                <dd class="text-lg font-medium">{item.meta}</dd>
+                <dd class="text-lg font-medium">
+                  {item.href ? (
+                    <a href={item.href} class="underline-offset-4 hover:underline">
+                      {item.meta}
+                    </a>
+                  ) : (
+                    item.meta
+                  )}
+                </dd>
               </div>
             ))
           }
         </dl>
+        {
+          details.text && (
+            <p class="mt-10 max-w-[52ch] text-lg leading-relaxed text-pretty text-marine-70">
+              {details.text}
+            </p>
+          )
+        }
       </div>
 
       <form class="rounded-3xl bg-nebel p-6 sm:p-10" onsubmit="return false">
@@ -82,7 +92,7 @@ const field =
           </label>
           <button
             type="submit"
-            class="justify-self-start rounded-full bg-marine px-7 py-3.5 font-medium text-weiss opacity-50"
+            class="btn btn-primary justify-self-start opacity-50 hover:translate-y-0"
           >
             {t('form.submit')}
           </button>

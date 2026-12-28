@@ -40,8 +40,17 @@ export const UI = {
     'blog.publishedOn': 'Veröffentlicht am',
     'blog.by': 'von',
     'blog.empty': 'Noch keine Beiträge vorhanden.',
+    'blog.latest': 'Neuester Beitrag',
+    'blog.filter': 'Nach Thema filtern',
+    'blog.allTopics': 'Alle Themen',
+    'blog.back': 'Alle Beiträge',
+    'blog.minRead': 'Min. Lesezeit',
+    'blog.toc': 'In diesem Beitrag',
+    'blog.contributors': 'Im Projekt dabei',
+    'blog.related': 'Weitere Beiträge',
+    'blog.contact': 'Kontakt aufnehmen',
     'blog.search': 'Beiträge durchsuchen',
-    'blog.author': 'Über den Autor',
+    'blog.author': 'Geschrieben von',
     'blog.summary': 'Kurz gefasst',
     'blog.cta.kicker': 'Kontakt',
     'blog.cta.heading': 'Ein ähnliches Thema bei Ihnen?',
@@ -54,6 +63,31 @@ export const UI = {
     'projekte.year': 'Jahr',
     'projekte.services': 'Leistungen',
     'projekte.viewProject': 'Projekt ansehen',
+    'projekte.back': 'Alle Projekte',
+    'projekte.featured': 'Im Einsatz',
+    'projekte.research': 'Forschungsprojekt',
+    'projekte.customer': 'Kundenprojekt',
+    'projekte.technology': 'Technologie',
+    'projekte.industry': 'Branche',
+    'projekte.facts': 'Auf einen Blick',
+    'projekte.toc': 'In diesem Projekt',
+    'projekte.related': 'Weitere Projekte',
+    'projekte.faq': 'FAQ',
+    'projekte.faqHeading': 'Häufig gestellte Fragen',
+    'projekte.howItWorks': 'So funktioniert’s',
+    'projekte.cta.kicker': 'Kontakt',
+    'projekte.cta.heading': 'Sie haben ähnliche Herausforderungen?',
+    'projekte.cta.text': 'Nehmen Sie Kontakt zu uns auf, und wir prüfen gemeinsam das Potenzial, Ihre Geschäftsprozesse durch maßgeschneiderte KI-Lösungen auf das nächste Level zu heben.',
+    'projekte.cta.primary': 'Kontakt aufnehmen',
+    'projekte.cta.secondary': 'Alle Projekte',
+    'jobs.featured': 'Aktuell gesucht',
+    'jobs.view': 'Stelle ansehen',
+    'jobs.apply': 'Jetzt bewerben',
+    'jobs.back': 'Alle Stellen',
+    'jobs.glance': 'Auf einen Blick',
+    'jobs.more': 'Weitere Stellen',
+    'jobs.applyTo': 'Bewerbung an',
+    'jobs.subject': 'Bewerbung',
 
     'team.title': 'Unser Team',
 
@@ -87,6 +121,13 @@ export const UI = {
     'slider.next': 'Weiter',
 
     'footer.rights': 'Alle Rechte vorbehalten.',
+    'footer.cta': 'Kontakt aufnehmen',
+    'footer.projects': 'Unsere Projekte',
+    'footer.company': 'Unternehmen',
+    'footer.contact': 'Kontakt',
+    'footer.social': 'Social Media',
+    'footer.info': 'Info',
+    'footer.legal': 'Rechtliches',
 
     '404.title': 'Seite nicht gefunden',
     '404.body': 'Diese Seite existiert nicht (mehr).',
@@ -121,8 +162,17 @@ export const UI = {
     'blog.publishedOn': 'Published on',
     'blog.by': 'by',
     'blog.empty': 'No posts yet.',
+    'blog.latest': 'Latest post',
+    'blog.filter': 'Filter by topic',
+    'blog.allTopics': 'All topics',
+    'blog.back': 'All posts',
+    'blog.minRead': 'min read',
+    'blog.toc': 'In this post',
+    'blog.contributors': 'Also on the project',
+    'blog.related': 'More posts',
+    'blog.contact': 'Get in touch',
     'blog.search': 'Search posts',
-    'blog.author': 'About the author',
+    'blog.author': 'Written by',
     'blog.summary': 'In short',
     'blog.cta.kicker': 'Contact',
     'blog.cta.heading': 'Facing something similar?',
@@ -135,6 +185,31 @@ export const UI = {
     'projekte.year': 'Year',
     'projekte.services': 'Services',
     'projekte.viewProject': 'View project',
+    'projekte.back': 'All projects',
+    'projekte.featured': 'In operation',
+    'projekte.research': 'Research project',
+    'projekte.customer': 'Client project',
+    'projekte.technology': 'Technology',
+    'projekte.industry': 'Industry',
+    'projekte.facts': 'At a glance',
+    'projekte.toc': 'In this project',
+    'projekte.related': 'More projects',
+    'projekte.faq': 'FAQ',
+    'projekte.faqHeading': 'Frequently asked questions',
+    'projekte.howItWorks': 'How it works',
+    'projekte.cta.kicker': 'Contact',
+    'projekte.cta.heading': 'Facing similar challenges?',
+    'projekte.cta.text': 'Get in touch and we will look together at how tailored AI solutions can take your business processes to the next level.',
+    'projekte.cta.primary': 'Get in touch',
+    'projekte.cta.secondary': 'All projects',
+    'jobs.featured': 'Now hiring',
+    'jobs.view': 'View role',
+    'jobs.apply': 'Apply now',
+    'jobs.back': 'All roles',
+    'jobs.glance': 'At a glance',
+    'jobs.more': 'More roles',
+    'jobs.applyTo': 'Send your application to',
+    'jobs.subject': 'Application',
 
     'team.title': 'Our team',
 
@@ -168,6 +243,13 @@ export const UI = {
     'slider.next': 'Next',
 
     'footer.rights': 'All rights reserved.',
+    'footer.cta': 'Get in touch',
+    'footer.projects': 'Our projects',
+    'footer.company': 'Company',
+    'footer.contact': 'Contact',
+    'footer.social': 'Social media',
+    'footer.info': 'Info',
+    'footer.legal': 'Legal',
 
     '404.title': 'Page not found',
     '404.body': 'This page does not exist (any more).',
@@ -198,23 +280,35 @@ export function useTranslations(locale: Locale) {
  *
  * `page` is a page key, so every link resolves to the right localised slug.
  */
-export type MegaId = 'leistungen' | 'about';
+export type MegaId = 'leistungen' | 'projekte' | 'about';
 
-export interface MegaPanel {
-  heading: string;
-  items: { title: string; description: string; page: PageKey }[];
-  /** An optional second column of short links, e.g. the industries. */
-  aside?: { heading: string; items: string[]; page: PageKey; anchor?: string };
-  overviewHeading: string;
-  overviewBody: string;
-  overviewCta: string;
-  overviewPage: PageKey;
+export interface MegaItem {
+  title: string;
+  description: string;
+  page: PageKey;
+  /** Points at a section of the page, e.g. the industries on Leistungen. */
+  anchor?: string;
+  /** A full path instead of `page` — used for the project entries. */
+  href?: string;
 }
+
+/**
+ * A full panel lists its items beside a Marine overview card. A `compact` panel
+ * (Über uns) is just the items side by side, with no card.
+ */
+export type MegaPanel = {
+  heading: string;
+  /** Empty for `projekte`: Header.astro fills it from the projekte collection. */
+  items: readonly MegaItem[];
+} & (
+  | { compact?: false; overviewHeading: string; overviewBody: string; overviewCta: string; overviewPage: PageKey }
+  | { compact: true }
+);
 
 export const MEGA_MENU = {
   de: {
     leistungen: {
-      heading: 'Was wir machen',
+      heading: 'Unsere Expertise',
       overviewHeading: 'Überblick',
       overviewBody:
         'Wir lösen Probleme in der Produktion mit Kameras, Daten und KI — von der ersten Analyse bis zum laufenden Betrieb.',
@@ -236,31 +330,35 @@ export const MEGA_MENU = {
           description: 'Für Probleme, die in kein Raster passen',
           page: 'datenprojekte',
         },
+        {
+          title: 'Branchen',
+          description: 'Ein breites Spektrum an Anwendungsmöglichkeiten',
+          page: 'leistungen',
+          anchor: 'branchen',
+        },
       ],
-      aside: {
-        heading: 'Branchen',
-        items: ['Recycling & Entsorgung', 'Druck & Verpackung', 'Lebensmittel', 'Kunststoff', 'Metall'],
-        page: 'leistungen',
-        anchor: 'branchen',
-      },
+    },
+    projekte: {
+      heading: 'Projektübersicht',
+      overviewHeading: 'Aus der Praxis',
+      overviewBody:
+        'Echte Projekte aus Produktion, Logistik und Forschung — was wir gebaut haben, wie es funktioniert und was es gebracht hat.',
+      overviewCta: 'Zur Projektübersicht',
+      overviewPage: 'projekte',
+      items: [],
     },
     about: {
       heading: 'Wer wir sind',
-      overviewHeading: 'Standort',
-      overviewBody:
-        'Wir entwickeln aus Osnabrück und Berlin — nah an den Unternehmen, für die wir bauen.',
-      overviewCta: 'Team kennenlernen',
-      overviewPage: 'ueber-uns',
+      compact: true,
       items: [
         { title: 'Über uns', description: 'Team, Standort und Zusammenarbeit', page: 'ueber-uns' },
         { title: 'Karriere', description: 'Mit uns an KI-Systemen arbeiten', page: 'karriere' },
-        { title: 'Blog', description: 'Einblicke aus Projekten und Praxis', page: 'blog' },
       ],
     },
   },
   en: {
     leistungen: {
-      heading: 'What we do',
+      heading: 'Our expertise',
       overviewHeading: 'Overview',
       overviewBody:
         'We solve problems in production with cameras, data and AI — from the first analysis through to day-to-day operation.',
@@ -282,25 +380,29 @@ export const MEGA_MENU = {
           description: 'For problems that fit no template',
           page: 'datenprojekte',
         },
+        {
+          title: 'Industries',
+          description: 'A broad range of applications',
+          page: 'leistungen',
+          anchor: 'industries',
+        },
       ],
-      aside: {
-        heading: 'Industries',
-        items: ['Recycling & waste', 'Print & packaging', 'Food', 'Plastics', 'Metal'],
-        page: 'leistungen',
-        anchor: 'industries',
-      },
+    },
+    projekte: {
+      heading: 'Project overview',
+      overviewHeading: 'From practice',
+      overviewBody:
+        'Real projects from production, logistics and research — what we built, how it works and what it achieved.',
+      overviewCta: 'To the project overview',
+      overviewPage: 'projekte',
+      items: [],
     },
     about: {
       heading: 'Who we are',
-      overviewHeading: 'Location',
-      overviewBody:
-        'We build from Osnabrück and Berlin — close to the companies we work for.',
-      overviewCta: 'Meet the team',
-      overviewPage: 'ueber-uns',
+      compact: true,
       items: [
         { title: 'About us', description: 'Team, location and how we work', page: 'ueber-uns' },
         { title: 'Careers', description: 'Work on AI systems with us', page: 'karriere' },
-        { title: 'Blog', description: 'Notes from projects and practice', page: 'blog' },
       ],
     },
   },
