@@ -1,0 +1,23 @@
+---
+import type { FooterLink } from '../../lib/footer';
+import { COMPANY } from '../../lib/footer';
+
+/** Email, phone and address, at the size of the links beside them. */
+interface Props {
+  /** The Kontakt page, as a heading above them. */
+  heading: FooterLink;
+  class?: string;
+}
+const { heading, class: className } = Astro.props;
+---
+
+<div class:list={['text-[0.9375rem]', className]}>
+  <a href={heading.href} class="font-semibold tracking-[-0.01em] underline-offset-4 hover:underline">
+    {heading.title}
+  </a>
+  <ul class="mt-4 space-y-2.5">
+    <li><a href={COMPANY.emailHref} class="underline-offset-4 hover:underline">{COMPANY.email}</a></li>
+    <li><a href={COMPANY.phoneHref} class="underline-offset-4 hover:underline">{COMPANY.phone}</a></li>
+  </ul>
+  <address class="mt-2.5 leading-relaxed text-marine-70 not-italic">{COMPANY.street}<br />{COMPANY.city}</address>
+</div>

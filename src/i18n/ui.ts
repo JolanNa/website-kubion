@@ -118,14 +118,8 @@ export const UI = {
     'slider.prev': 'Zurück',
     'slider.next': 'Weiter',
 
-    'footer.rights': 'Alle Rechte vorbehalten.',
-    'footer.cta': 'Kontakt aufnehmen',
-    'footer.projects': 'Unsere Projekte',
-    'footer.company': 'Unternehmen',
     'footer.contact': 'Kontakt',
-    'footer.social': 'Social Media',
-    'footer.info': 'Info',
-    'footer.legal': 'Rechtliches',
+    'footer.nav': 'Fußzeile',
 
     '404.title': 'Seite nicht gefunden',
     '404.body': 'Diese Seite existiert nicht (mehr).',
@@ -238,14 +232,8 @@ export const UI = {
     'slider.prev': 'Previous',
     'slider.next': 'Next',
 
-    'footer.rights': 'All rights reserved.',
-    'footer.cta': 'Get in touch',
-    'footer.projects': 'Our projects',
-    'footer.company': 'Company',
     'footer.contact': 'Contact',
-    'footer.social': 'Social media',
-    'footer.info': 'Info',
-    'footer.legal': 'Legal',
+    'footer.nav': 'Footer',
 
     '404.title': 'Page not found',
     '404.body': 'This page does not exist (any more).',
