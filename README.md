@@ -55,7 +55,8 @@ external service — the repo *is* the content store.
    Both are mandatory — the build fails if a locale is missing (DECISIONS.md §5).
 3. Create the route files: `src/pages/<german-slug>.astro` and
    `src/pages/en/<english-slug>.astro`, each delegating to `<StaticPage />`.
-4. Add it to the `NAV` array in `src/components/Header.astro` if it belongs in the nav.
+4. If it belongs in the nav, link it from a menu (`MEGA_MENU` in `src/i18n/ui.ts`) and from the
+   mobile menu (`LINKS` in `src/components/nav/NavMobile.astro`).
 
 Routes are written out explicitly rather than generated, because slugs are localised
 and can't be derived from the page key.
