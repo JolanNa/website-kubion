@@ -31,6 +31,15 @@ export interface DraftGroup {
 
 const allGroups: DraftGroup[] = [
   {
+    id: 'nav',
+    name: 'Navigation',
+    options: [
+      { id: '0', name: 'Aktuell' },
+      { id: '1', name: 'Ohne Überschrift' },
+      { id: '2', name: 'Nur Titel' },
+    ],
+  },
+  {
     id: 'hero',
     name: 'Hero',
     page: 'home',

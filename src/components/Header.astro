@@ -48,7 +48,12 @@ const { locale, alternates } = Astro.props;
 const t = useTranslations(locale);
 const menus = await getNavMenus(locale, Astro.url.pathname);
 const team = await getNavTeam(locale);
+
+// The drafts of the menus (src/lib/drafts.ts). Never in the live build.
+const NavDrafts = import.meta.env.DEV || import.meta.env.PUBLIC_DRAFTS === 'true' ? (await import('./drafts/NavDrafts.astro')).default : undefined;
 ---
+
+{NavDrafts && <NavDrafts />}
 
 <header class="nb" data-nb>
   <div class="nb-veil" aria-hidden="true"></div>
