@@ -31,7 +31,8 @@ export interface DraftGroup {
 
 const allGroups: DraftGroup[] = [
   {
-    // Vanessa's changes to any page, as one draft. So far: the benefits on Karriere.
+    // Vanessa's changes to any page, as one draft. So far: the benefits on Karriere,
+    // the steps on Leistungen.
     id: 'stand',
     name: 'Seiten',
     options: [

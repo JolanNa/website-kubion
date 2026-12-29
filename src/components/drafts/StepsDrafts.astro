@@ -1,0 +1,37 @@
+---
+import type { ComponentProps } from 'astro/types';
+import type { Locale } from '../../config';
+import ProcessSteps from '../ProcessSteps.astro';
+import Steps from '../Steps.astro';
+
+/**
+ * Stands in for the steps on the Leistungen page while there is a draft of them
+ * (group `stand` in src/lib/drafts.ts): the slider of the homepage. Both are in
+ * the page; the one that is not chosen is taken out while the page loads.
+ */
+interface Props {
+  items: ComponentProps<typeof Steps>['items'];
+  locale: Locale;
+}
+
+const { items, locale } = Astro.props;
+---
+
+<div data-draft="0">
+  <Steps items={items} class="mt-12 lg:mt-16" />
+  <script is:inline>
+    if (document.documentElement.dataset.draftStand !== '0') document.currentScript.parentElement.remove();
+  </script>
+</div>
+{/* The padding makes up for the section's smaller one, so that it ends like on the homepage. */}
+<div data-draft="V" class="pb-10">
+  <ProcessSteps
+    items={items}
+    locale={locale}
+    pictures={['analysis', 'prototype', 'build', 'integration', 'operation']}
+    class="mt-12 lg:mt-16"
+  />
+  <script is:inline>
+    if (document.documentElement.dataset.draftStand !== 'V') document.currentScript.parentElement.remove();
+  </script>
+</div>

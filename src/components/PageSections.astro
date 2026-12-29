@@ -34,6 +34,10 @@ for (const [id, section] of sections) {
   if (!section.layout) throw new Error(`Section "${id}" in ${source} needs a \`layout\`.`);
 }
 
+// While there is another draft of the steps on the overview page: a choice between them. Never in the live build.
+const StepsDrafts = import.meta.env.DEV || import.meta.env.PUBLIC_DRAFTS === 'true' ? (await import('./drafts/StepsDrafts.astro')).default : undefined;
+const hasStepsDraft = entry.id === `leistungen/${locale}`;
+
 const number = (index: number) => String(index + 1).padStart(2, '0');
 const gutter = 'scroll-mt-28 px-4 py-14 sm:px-16 lg:px-20 lg:py-24';
 const wrap = 'mx-auto max-w-[84rem]';
@@ -227,7 +231,11 @@ const check = 'M3.5 8.5l3 3 6-7';
               <div class="px-4 pt-16 pb-6 sm:px-16 lg:px-20 lg:pt-24 lg:pb-14">
                 <div class={wrap}>
                   <SectionHeader section={section} locale={locale} />
-                  <Steps items={section.items} class="mt-12 lg:mt-16" />
+                  {StepsDrafts && hasStepsDraft ? (
+                    <StepsDrafts items={section.items} locale={locale} />
+                  ) : (
+                    <Steps items={section.items} class="mt-12 lg:mt-16" />
+                  )}
                   {section.primaryCta && <div class="pb-10">{inlineCta}</div>}
                 </div>
               </div>
