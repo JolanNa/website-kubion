@@ -22,6 +22,14 @@ pnpm dev
 | `pnpm check` | Type check, including content schemas |
 | `pnpm run deploy` | Upload `dist/` to Bunny Storage and purge the CDN cache |
 
+## Drafts panel
+
+In development, the "Entwürfe" button at the top left switches between design drafts, such as
+the homepage heroes. The choice is remembered per browser and can be linked (`/?hero=5`). Add
+new choices in `src/lib/drafts.ts`. Several hero drafts are hidden there: they show nowhere, but
+their code is kept, and deleting an option's `hidden: true` brings it back. Builds only contain
+the panel with `PUBLIC_DRAFTS=true` (for previews); the live build never does.
+
 ## How content works
 
 Content lives in **two tiers** (DECISIONS.md §3). This is the central idea of the

@@ -1,0 +1,31 @@
+/* The cutout in the hero's lower right corner, see HeroCutout.astro. */
+
+/* The section leaves 1rem around the card at the sides and below. */
+.cutout {
+  right: calc(1rem - 1px);
+  bottom: calc(1rem - 1px);
+}
+.cutout-part {
+  --r: 1.5rem;
+  position: relative;
+  border-top-left-radius: var(--r);
+  background: var(--color-weiss);
+}
+/* Where the cutout meets the card's edges, the card is rounded again. */
+.cutout-part::after,
+.cutout-top::before {
+  content: '';
+  position: absolute;
+  width: calc(var(--r) + 1px);
+  height: calc(var(--r) + 1px);
+  background: radial-gradient(circle at 0 0, transparent calc(var(--r) - 0.25px), var(--color-weiss) calc(var(--r) + 0.25px));
+  pointer-events: none;
+}
+.cutout-part::after {
+  right: calc(100% - 0.5px);
+  bottom: 0;
+}
+.cutout-top::before {
+  right: 0;
+  bottom: calc(100% - 0.5px);
+}

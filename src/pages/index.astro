@@ -11,6 +11,9 @@ import HomeSections from '../components/HomeSections.astro';
 
 const locale = 'de' as const;
 const entry = await loadPage('home', locale);
+
+// While there are other drafts of the hero: a choice between them. The live build only has HomeHero.
+const Hero = import.meta.env.DEV || import.meta.env.PUBLIC_DRAFTS === 'true' ? (await import('../components/drafts/HeroDrafts.astro')).default : HomeHero;
 ---
 
 <BaseLayout
@@ -20,6 +23,6 @@ const entry = await loadPage('home', locale);
   alternates={pageAlternates('home')}
   ogImage={entry.data.ogImage}
 >
-  <HomeHero entry={entry} locale={locale} />
+  <Hero entry={entry} locale={locale} />
   <HomeSections entry={entry} locale={locale} />
 </BaseLayout>

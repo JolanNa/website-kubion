@@ -1,0 +1,62 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import type { Locale } from '../../config';
+import type { ComponentProps } from 'astro/types';
+import HeroCard from './HeroCard.astro';
+import HeroCutout from './HeroCutout.astro';
+
+/**
+ * Hero draft 11.1, and with other props 7 to 11.4: fluted glass with a soft light behind it (see
+ * src/lib/flutedGlass.ts), the Markenkern, and the three services in a corner
+ * cut out of the card.
+ */
+interface Props {
+  entry: CollectionEntry<'pages'>;
+  locale: Locale;
+  /** The Markenkern: at the upper right, or at the lower right if nothing is cut out there. */
+  kern?: boolean;
+  /** The cutout at the lower right; or the pictures of other devices for it. */
+  cutout?: boolean | ComponentProps<typeof HeroCutout>['images'];
+}
+
+const { entry, locale, kern = true, cutout = true } = Astro.props;
+---
+
+<HeroCard name="glas" entry={entry} locale={locale} centred>
+  <canvas
+    class="pointer-events-none absolute inset-0 z-0 size-full opacity-0 transition-opacity duration-1000 data-ready:opacity-100"
+    aria-hidden="true"></canvas>
+  {
+    /*
+     * The Markenkern, as far from the right as from the top or bottom. Measured in ribs
+     * (--rib repeats COUNT and RIBMIN in flutedGlass.ts), in uneven amounts, so
+     * that its sides never meet the edge of a rib, whatever the card's width.
+     */
+    kern && (
+      <div class="pointer-events-none absolute inset-0 z-0 [container-type:size]" aria-hidden="true">
+        <div
+          class:list={['markenkern absolute right-[calc(1.2*var(--rib))] size-[calc(1.3*var(--rib))]', cutout ? 'top-[calc(1.2*var(--rib))] max-lg:hidden' : 'bottom-[calc(1.2*var(--rib))]']}
+          style="--rib:clamp(21px,100cqw/26,90px)"
+        />
+      </div>
+    )
+  }
+  {/* On small screens the cutout needs room below the copy. */}
+  {cutout && <div class="h-[26rem] shrink-0 lg:hidden" />}
+  {cutout && <HeroCutout slot="over" entry={entry} locale={locale} images={cutout === true ? undefined : cutout} />}
+</HeroCard>
+
+<script>
+  import { mountGlass } from '../../lib/flutedGlass';
+
+  function init() {
+    const card = document.querySelector<HTMLElement>('[data-hero-card="glas"]');
+    const canvas = card?.querySelector<HTMLCanvasElement>('canvas');
+    if (!card || !canvas || canvas.dataset.bound) return;
+    canvas.dataset.bound = 'true';
+    mountGlass(canvas, card);
+  }
+
+  document.addEventListener('astro:page-load', init);
+  init();
+</script>

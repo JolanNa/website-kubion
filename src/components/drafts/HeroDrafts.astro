@@ -1,0 +1,55 @@
+---
+import type { ImageMetadata } from 'astro';
+import type { CollectionEntry } from 'astro:content';
+import type { ComponentProps } from 'astro/types';
+import type { Locale } from '../../config';
+import { draftGroups } from '../../lib/drafts';
+import HomeHero from '../HomeHero.astro';
+import HeroKamera from '../hero/HeroKamera.astro';
+import HeroLinie from '../hero/HeroLinie.astro';
+import HeroReihen from '../hero/HeroReihen.astro';
+import HeroGlas from '../hero/HeroGlas.astro';
+
+/**
+ * Stands in for the homepage hero while there are drafts of it (see
+ * src/lib/drafts.ts). All but the hidden ones are in the page; each one that is not chosen
+ * is taken out while the page loads, before the heroes' scripts run.
+ */
+interface Props {
+  entry: CollectionEntry<'pages'>;
+  locale: Locale;
+}
+
+const { entry, locale } = Astro.props;
+
+/** The devices in the cutout, drawn in another style: camera, control knob, computer. */
+const pictures = import.meta.glob<{ default: ImageMetadata }>('../../assets/hero/*-{kamera,regler,rechner}.avif', { eager: true });
+const devices = (style: string) => ['kamera', 'regler', 'rechner'].map((device) => pictures[`../../assets/hero/${style}-${device}.avif`]!.default);
+
+const heroes: ({ id: string; Hero: typeof HeroGlas } & Pick<ComponentProps<typeof HeroGlas>, 'kern' | 'cutout'>)[] = [
+  { id: 'alt', Hero: HomeHero },
+  { id: '0', Hero: HeroKamera },
+  { id: '1', Hero: HeroLinie },
+  { id: '5', Hero: HeroReihen },
+  { id: '7', Hero: HeroGlas, kern: false, cutout: false },
+  { id: '8', Hero: HeroGlas, cutout: false },
+  { id: '8.3b', Hero: HeroGlas, cutout: devices('glanz') },
+  { id: '9.2', Hero: HeroGlas, cutout: devices('flaechen') },
+  { id: '9.3', Hero: HeroGlas, cutout: devices('koernung') },
+  { id: '11.1', Hero: HeroGlas },
+  { id: '11.4', Hero: HeroGlas, cutout: devices('schlicht') },
+];
+
+const shown = draftGroups.find((group) => group.id === 'hero')!.options.map((option) => option.id);
+---
+
+{
+  heroes.filter(({ id }) => shown.includes(id)).map(({ id, Hero, ...props }) => (
+    <div data-draft={id}>
+      <Hero entry={entry} locale={locale} {...props} />
+      <script is:inline>
+        if (document.currentScript.parentElement.dataset.draft !== document.documentElement.dataset.draftHero) document.currentScript.parentElement.remove();
+      </script>
+    </div>
+  ))
+}

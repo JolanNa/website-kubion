@@ -1,0 +1,198 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import type { Locale } from '../../config';
+import HeroCard from './HeroCard.astro';
+import ground from '../../assets/hero/reihen-grund.avif';
+import plain from '../../assets/hero/reihen-teil.avif';
+import orange from '../../assets/hero/reihen-teil-orange.avif';
+
+/**
+ * Hero draft 5, "Reihen": identical parts in strict rows, one of them in brand
+ * orange. The rows answer the pointer: parts rise beneath it like a swell, and
+ * the orange passes to the one it points at, fading out behind it. Left alone,
+ * the orange wanders from part to part.
+ *
+ * Rendered in advance (scripts/hero-render): the ground with every shadow, and
+ * the part by itself, plain and in orange. With reduced motion nothing moves.
+ */
+interface Props {
+  entry: CollectionEntry<'pages'>;
+  locale: Locale;
+}
+
+const { entry, locale } = Astro.props;
+
+/** The picture's frame and the rows' pitch; keep in step with scripts/hero-render. */
+const FRAME = { x: -790, y: -630, width: 1500, height: 1000 };
+const PITCH = 146;
+const HOME = [1, -2];
+
+const cells = [];
+for (let i = 0; i < 9; i++) {
+  for (let j = -9; j < 9; j++) {
+    const x = (i - j) * PITCH * Math.cos(Math.PI / 6) - FRAME.x;
+    const y = ((i + j) * PITCH) / 2 - FRAME.y;
+    if (x > -60 && x < FRAME.width + 60 && y > -50 && y < FRAME.height + 60) cells.push({ x, y, home: i === HOME[0] && j === HOME[1] });
+  }
+}
+// Nearer parts in front.
+cells.sort((a, b) => a.y - b.y);
+
+// Rendered at their final size and format, so they are used as they are.
+const pictures = { ground: ground.src, plain: plain.src, orange: orange.src };
+const unit = (n: number) => `calc(${n.toFixed(1)} * var(--u))`;
+---
+
+<HeroCard name="reihen" note="top" entry={entry} locale={locale}>
+  <div class="window relative mt-auto h-[24rem] w-full sm:h-[30rem] lg:absolute lg:inset-0 lg:z-0 lg:h-full" aria-hidden="true">
+    <div class="stage" data-stage>
+      <img src={pictures.ground} alt="" class="ground" />
+      {
+        cells.map((cell) => (
+          <div class="cell" data-cell data-x={cell.x.toFixed(1)} data-y={cell.y.toFixed(1)} data-home={cell.home ? '' : undefined} style={`left:${unit(cell.x)};top:${unit(cell.y)}`}>
+            <img src={pictures.plain} alt="" />
+            <img src={pictures.orange} alt="" data-orange style={`opacity:${cell.home ? 1 : 0}`} />
+          </div>
+        ))
+      }
+    </div>
+  </div>
+</HeroCard>
+
+<style>
+  /* A 1500 × 1000 picture that always covers its window, held at the lower right. */
+  .window {
+    container-type: size;
+    overflow: hidden;
+  }
+  .stage {
+    --u: max(100cqw / 1500, 100cqh / 1000);
+    position: absolute;
+    right: 0;
+    bottom: calc(-40 * var(--u));
+    width: calc(1500 * var(--u));
+    height: calc(1000 * var(--u));
+  }
+  /* Larger parts on small screens, where the window is low. */
+  @media (max-width: 63.99rem) {
+    .stage {
+      --u: calc(1.35 * max(100cqw / 1500, 100cqh / 1000));
+    }
+  }
+  .ground {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .cell {
+    position: absolute;
+  }
+  .cell img {
+    position: absolute;
+    left: calc(-62 * var(--u));
+    top: calc(-60 * var(--u));
+    width: calc(124 * var(--u));
+    height: calc(110 * var(--u));
+    max-width: none;
+  }
+</style>
+
+<script>
+  /** How far a part rises, and how wide the swell is, in units of the picture. */
+  const LIFT = 34;
+  const REACH = 185;
+  /** Seconds the orange stays on a part while nobody points at one. */
+  const STAY = 2.4;
+
+  function init() {
+    const card = document.querySelector<HTMLElement>('[data-hero-card="reihen"]');
+    if (!card || card.dataset.bound) return;
+    card.dataset.bound = 'true';
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    const stage = card.querySelector<HTMLElement>('[data-stage]')!;
+    const cells = [...card.querySelectorAll<HTMLElement>('[data-cell]')].map((element) => ({
+      element,
+      orange: element.querySelector<HTMLElement>('[data-orange]')!,
+      x: Number(element.dataset.x),
+      y: Number(element.dataset.y),
+      home: element.dataset.home !== undefined,
+      lift: 0,
+      glow: element.dataset.home !== undefined ? 1 : 0,
+    }));
+    type Cell = (typeof cells)[number];
+    const home = cells.find((cell) => cell.home)!;
+    // Distances as they are on the ground, not as they look from above at an angle.
+    const distance = (cell: Cell, x: number, y: number) => Math.hypot(cell.x - x, (cell.y - y) * 1.73);
+
+    let pointer: { x: number; y: number } | null = null;
+    let marked = home;
+    let waited = 0;
+    let swell = 0;
+    let last = 0;
+    let frame = 0;
+    const centre = { x: home.x, y: home.y };
+
+    /** A neighbour to wander to: any of the four, but never far from home. */
+    const next = () => {
+      const near = cells.filter((cell) => cell !== marked && distance(cell, marked.x, marked.y) < 200 && distance(cell, home.x, home.y) < 460);
+      return near[Math.floor(Math.random() * near.length)] ?? home;
+    };
+
+    const tick = (now: number) => {
+      const dt = Math.min(0.05, last ? (now - last) / 1000 : 0);
+      last = now;
+      const towards = (rate: number) => 1 - Math.exp(-dt * rate);
+
+      if (pointer) {
+        const at = pointer;
+        const nearest = cells.reduce((best, cell) => (distance(cell, at.x, at.y) < distance(best, at.x, at.y) ? cell : best));
+        // Over the empty corner nothing is close enough to be meant.
+        if (distance(nearest, at.x, at.y) < 150) marked = nearest;
+        waited = 0;
+      } else if ((waited += dt) > STAY) {
+        marked = next();
+        waited = 0;
+      }
+      // The swell follows the pointer; without one it is a small lift that travels with the orange.
+      const target = pointer ?? marked;
+      centre.x += (target.x - centre.x) * towards(9);
+      centre.y += (target.y - centre.y) * towards(9);
+      swell += ((pointer ? 1 : 0.4) - swell) * towards(3);
+
+      const unit = stage.offsetWidth / 1500;
+      for (const cell of cells) {
+        const reach = pointer ? REACH : REACH * 0.55;
+        const lift = LIFT * swell * Math.exp(-((distance(cell, centre.x, centre.y) / reach) ** 2));
+        const glow = cell.glow + ((cell === marked ? 1 : 0) - cell.glow) * towards(cell === marked ? 14 : 2.6);
+        if (Math.abs(lift - cell.lift) > 0.02) {
+          cell.lift = lift;
+          cell.element.style.transform = `translate3d(0,${(-lift * unit).toFixed(2)}px,0)`;
+        }
+        if (Math.abs(glow - cell.glow) > 0.0005) {
+          cell.glow = glow;
+          cell.orange.style.opacity = glow.toFixed(3);
+        }
+      }
+      frame = requestAnimationFrame(tick);
+    };
+
+    card.addEventListener('pointermove', (event) => {
+      if (event.pointerType === 'touch') return;
+      const box = stage.getBoundingClientRect();
+      pointer = { x: ((event.clientX - box.left) / box.width) * 1500, y: ((event.clientY - box.top) / box.height) * 1000 };
+    });
+    card.addEventListener('pointerleave', () => (pointer = null));
+
+    // Only runs while the hero is on screen.
+    new IntersectionObserver(([entry]) => {
+      cancelAnimationFrame(frame);
+      last = 0;
+      if (entry.isIntersecting) frame = requestAnimationFrame(tick);
+    }).observe(card);
+  }
+
+  document.addEventListener('astro:page-load', init);
+  init();
+</script>

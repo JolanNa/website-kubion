@@ -1,0 +1,84 @@
+---
+import type { ImageMetadata } from 'astro';
+import type { CollectionEntry } from 'astro:content';
+import type { Locale } from '../../config';
+import { localizedPath } from '../../i18n/routes';
+import camera from '../../assets/hero/matt-kamera.avif';
+import computer from '../../assets/hero/matt-rechner.avif';
+import knob from '../../assets/hero/matt-regler.avif';
+import './cutout.css';
+
+/**
+ * The lower right corner cut out of the hero's Marine card, with the page's
+ * white running in: the three services, each with a sentence on what it means,
+ * and devices on the cutout's upper edge. It lies on top of the card, one pixel
+ * over its edge, so that no hairline of Marine is left there.
+ *
+ * The devices (camera, control knob, edge computer) are rendered by
+ * scripts/hero-render.
+ */
+interface Props {
+  entry: CollectionEntry<'pages'>;
+  locale: Locale;
+  /** Other pictures of the three devices, for the drafts. */
+  images?: ImageMetadata[];
+}
+
+const { locale, images = [camera, knob, computer] } = Astro.props;
+const de = locale === 'de';
+
+const services = [
+  {
+    page: 'computer-vision',
+    label: 'Computer Vision',
+    text: de ? 'Kameras, die Teile prüfen und Fehler erkennen.' : 'Cameras that inspect parts and detect defects.',
+  },
+  {
+    page: 'prozessoptimierung',
+    label: de ? 'Prozessoptimierung' : 'Process optimisation',
+    text: de ? 'Die Einstellungen finden, die stabil laufen.' : 'Finding the settings that run stably.',
+  },
+  {
+    page: 'datenprojekte',
+    label: de ? 'Datenprojekte' : 'Data projects',
+    text: de ? 'Lösungen für alles, was in kein Raster passt.' : 'Solutions for whatever fits no template.',
+  },
+] as const;
+
+const heading = de ? 'Unsere Schwerpunkte' : 'What we focus on';
+---
+
+<nav class="cutout absolute z-10 text-marine" aria-label={heading}>
+  {/* On small screens the Markenkern has no room beside the headline and stands here instead. */}
+  <div
+    class="markenkern absolute right-[calc(1.2*var(--rib))] bottom-[calc(100%+1.2*var(--rib))] size-[calc(1.3*var(--rib))] sm:max-lg:bottom-[calc(100%+7*var(--rib))] lg:hidden"
+    style="--rib:clamp(21px,(100vw - 2rem)/26,90px)"
+    aria-hidden="true"
+  />
+
+  <div class="cutout-part cutout-top pt-5 pr-4 pb-6 pl-5 max-sm:w-[calc(100vw-6.25rem)] sm:px-6 sm:pt-12 lg:pb-7 lg:pl-7 xl:pt-14 xl:pr-8 xl:pl-9">
+    <p class="text-[0.9375rem] text-marine-70 sm:hidden">{heading}</p>
+    <ul class="grid gap-x-4 gap-y-4 max-sm:mt-3 sm:grid-cols-3 md:gap-x-6 xl:gap-x-9">
+      {
+        services.map(({ page, label, text }, i) => (
+          <li class="sm:w-[9.5rem] md:w-[10.25rem] xl:w-[12.25rem]">
+            <a href={localizedPath(page, locale)} class="group relative flex items-start gap-1 sm:block">
+              {/* Beside the name on small screens; above it, on the cutout's edge, on all others. */}
+              <img
+                src={images[i].src}
+                width={images[i].width}
+                height={images[i].height}
+                alt=""
+                class="w-19 max-w-none shrink-0 max-sm:-ml-2 sm:absolute sm:bottom-full sm:-left-4 sm:w-40 xl:-left-5 xl:w-52"
+              />
+              <span class="block min-w-0">
+                <span class="block text-base font-semibold tracking-[-0.02em] whitespace-nowrap underline decoration-transparent decoration-1 underline-offset-4 transition-colors duration-300 group-hover:decoration-marine-45 xl:text-lg">{label}</span>
+                <span class="mt-0.5 block text-sm leading-snug text-pretty text-marine-70 sm:mt-1">{text}</span>
+              </span>
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+</nav>

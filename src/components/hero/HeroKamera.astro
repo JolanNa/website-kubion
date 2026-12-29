@@ -1,0 +1,178 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import type { Locale } from '../../config';
+import HeroCard from './HeroCard.astro';
+
+/**
+ * Hero draft 0, "Kamera": a camera focuses on the headline, and that is all.
+ * The headline starts out of focus, the focus hunts briefly and settles, and a
+ * fine frame closes in on the white words. Pointing at another word moves the
+ * frame there and lets the rest of the headline go soft.
+ *
+ * With reduced motion everything is sharp and the frame stays where it is.
+ */
+interface Props {
+  entry: CollectionEntry<'pages'>;
+  locale: Locale;
+}
+
+const { entry, locale } = Astro.props;
+---
+
+<HeroCard name="kamera" entry={entry} locale={locale} centred large>
+  <div slot="headline" class="focus-frame" data-focus aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+</HeroCard>
+
+<style is:global>
+  .focus-frame {
+    position: absolute;
+    pointer-events: none;
+    color: var(--color-hellblau);
+    opacity: 0;
+  }
+  .focus-frame[data-on] {
+    opacity: 1;
+  }
+  .focus-frame[data-locked] {
+    color: var(--color-orange);
+  }
+  .focus-frame i {
+    position: absolute;
+    width: clamp(0.75rem, 1.4vw, 1.25rem);
+    aspect-ratio: 1;
+    border: 0 solid currentColor;
+  }
+  .focus-frame i:nth-child(1) {
+    top: 0;
+    left: 0;
+    border-width: 2px 0 0 2px;
+  }
+  .focus-frame i:nth-child(2) {
+    top: 0;
+    right: 0;
+    border-width: 2px 2px 0 0;
+  }
+  .focus-frame i:nth-child(3) {
+    right: 0;
+    bottom: 0;
+    border-width: 0 2px 2px 0;
+  }
+  .focus-frame i:nth-child(4) {
+    bottom: 0;
+    left: 0;
+    border-width: 0 0 2px 2px;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .focus-frame {
+      transition:
+        left 0.55s var(--ease-out-quint),
+        top 0.55s var(--ease-out-quint),
+        width 0.55s var(--ease-out-quint),
+        height 0.55s var(--ease-out-quint),
+        opacity 0.4s,
+        color 0.3s;
+    }
+    [data-hero-card='kamera'] h1 {
+      animation: none;
+    }
+    [data-hero-card='kamera'] [data-word] {
+      display: inline-block;
+      animation: focus-hunt 1.5s ease-in-out backwards;
+      transition:
+        filter 0.45s,
+        opacity 0.45s;
+    }
+    [data-hero-card='kamera'] [data-word][data-soft] {
+      filter: blur(0.05em);
+      opacity: 0.6;
+    }
+  }
+  /* Nearly there, past it, and back: the way an autofocus finds its point. */
+  @keyframes focus-hunt {
+    0% {
+      filter: blur(0.22em);
+      opacity: 0;
+    }
+    45% {
+      filter: blur(0.03em);
+      opacity: 0.9;
+    }
+    68% {
+      filter: blur(0.075em);
+      opacity: 0.85;
+    }
+    100% {
+      filter: blur(0);
+      opacity: 1;
+    }
+  }
+</style>
+
+<script>
+  function init() {
+    const card = document.querySelector<HTMLElement>('[data-hero-card="kamera"]');
+    const frame = card?.querySelector<HTMLElement>('[data-focus]');
+    if (!card || !frame || card.dataset.bound) return;
+    card.dataset.bound = 'true';
+
+    const headline = card.querySelector<HTMLElement>('h1')!;
+    const words = [...headline.querySelectorAll<HTMLElement>('[data-word]')];
+    const strong = words.filter((word) => word.dataset.word === 'strong');
+    let target = strong;
+    let timer = 0;
+
+    /** Puts the frame around some words. */
+    function place(around: HTMLElement[], room = 0.1) {
+      const area = frame!.offsetParent!.getBoundingClientRect();
+      const size = parseFloat(getComputedStyle(headline).fontSize);
+      const boxes = around.map((word) => word.getBoundingClientRect());
+      const left = Math.min(...boxes.map((box) => box.left)) - area.left - room * size;
+      const right = Math.max(...boxes.map((box) => box.right)) - area.left + (room + 0.06) * size;
+      // The letters fill only the middle of a word's box.
+      const top = Math.min(...boxes.map((box) => (box.top + box.bottom) / 2)) - area.top - (0.4 + room) * size;
+      const bottom = Math.max(...boxes.map((box) => (box.top + box.bottom) / 2)) - area.top + (0.42 + room) * size;
+      Object.assign(frame!.style, { left: `${left}px`, top: `${top}px`, width: `${right - left}px`, height: `${bottom - top}px` });
+    }
+
+    function lock(on: HTMLElement[], after: number) {
+      target = on;
+      frame!.removeAttribute('data-locked');
+      place(on);
+      clearTimeout(timer);
+      timer = window.setTimeout(() => frame!.setAttribute('data-locked', ''), after);
+    }
+
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      lock(strong, 0);
+      frame.toggleAttribute('data-on', true);
+      new ResizeObserver(() => place(target)).observe(headline);
+      return;
+    }
+
+    // Opens around the whole headline, then closes in as it gets sharp.
+    place(words, 0.3);
+    requestAnimationFrame(() => frame.toggleAttribute('data-on', true));
+    let ready = false;
+    setTimeout(() => {
+      lock(strong, 500);
+      ready = true;
+    }, 950);
+    new ResizeObserver(() => ready && place(target)).observe(headline);
+
+    function pointAt(on: HTMLElement[]) {
+      if (!ready || (on.length === target.length && on.every((word) => target.includes(word)))) return;
+      lock(on, 420);
+      for (const word of words) word.toggleAttribute('data-soft', on !== strong && !on.includes(word));
+    }
+    for (const word of words) {
+      word.addEventListener('pointerenter', (event) => {
+        if (event.pointerType !== 'touch') pointAt(strong.includes(word) ? strong : [word]);
+      });
+    }
+    headline.addEventListener('pointerleave', () => pointAt(strong));
+  }
+
+  document.addEventListener('astro:page-load', init);
+  init();
+</script>

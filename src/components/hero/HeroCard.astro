@@ -1,0 +1,121 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import type { Locale } from '../../config';
+import { ctaHref } from '../../lib/content';
+import Heart from './Heart.astro';
+
+/**
+ * The Marine card of the hero drafts, with the copy. The artwork goes in the
+ * default slot: below the copy on small screens, or wherever it places itself.
+ * What lies on top of the card, such as HeroCutout, goes in the slot "over".
+ *
+ * Orange appears three times in the copy, always small: the Markenkern as the
+ * headline's full stop, the arrow in the button, the heart.
+ */
+interface Props {
+  entry: CollectionEntry<'pages'>;
+  locale: Locale;
+  /** Name of the hero; its script and styles find the card by it. */
+  name: string;
+  /** Copy in the middle of the card's height, with the longer sentence below the headline. */
+  centred?: boolean;
+  /** Where the note about Osnabrück and Berlin stands: lower left, or above the headline. */
+  note?: 'bottom' | 'top';
+  /** For a card without artwork: a bigger headline, and the copy spread over the card's height on every screen. */
+  large?: boolean;
+}
+
+const { entry, locale, name, centred = false, note = 'bottom', large = false } = Astro.props;
+const hero = entry.data.hero!;
+const source = `src/content/pages/${entry.id}.mdx`;
+
+/** The part of the headline that stands out in white. */
+const emphasis = locale === 'de' ? ['neu', 'denken'] : ['Rethinking'];
+/** The two cities stay on one line. */
+const origin = hero.note?.replace('Osnabrück & Berlin', 'Osnabrück\u00a0&\u00a0Berlin');
+const stop = hero.headline.endsWith('.');
+const words = (stop ? hero.headline.slice(0, -1) : hero.headline).split(' ');
+---
+
+<section class="relative px-4 pb-4">
+  <div
+    data-hero-card={name}
+    class="hero relative isolate flex min-h-[calc(100svh-var(--header-height)-(--spacing(4)))] flex-col overflow-hidden rounded-3xl bg-marine"
+  >
+    <div class:list={['flex flex-col px-6 pt-8 sm:px-12 lg:px-16 lg:pt-10', centred && 'flex-1 pb-8 lg:pb-12']}>
+      {
+        hero.note && note === 'top' && (
+          <p class="rise relative z-20 flex items-center gap-3 text-[0.9375rem] text-hellblau"><Heart />{origin}</p>
+        )
+      }
+
+      <div class:list={['relative z-[5]', large ? 'mt-auto pt-4 lg:pt-8' : centred ? 'pt-4 lg:mt-auto lg:pt-8' : note === 'top' ? 'pt-8 lg:pt-[clamp(1.5rem,6.5svh,4.5rem)]' : 'pt-4 lg:pt-[clamp(2rem,8svh,5.5rem)]']}>
+        <h1
+          class:list={['rise max-w-[7.6em] leading-[0.98] font-semibold tracking-[-0.05em] text-balance text-hellblau', large ? 'text-[clamp(2.875rem,min(9.2vw,16.5svh),11rem)] sm:max-lg:text-[clamp(2.875rem,min(12.5vw,16.5svh),11rem)]' : 'text-[clamp(2.875rem,min(6.1vw,11svh),7.5rem)]']}
+          style="animation-delay: 60ms"
+        >
+          {words.map((word, i) => (
+            <Fragment>
+              {i > 0 && ' '}<span data-word={emphasis.includes(word) ? 'strong' : ''} class:list={['whitespace-nowrap', emphasis.includes(word) && 'text-weiss']}>{word}{stop && i === words.length - 1 && <Fragment><span class="sr-only">.</span><span class="markenkern ml-[0.09em] inline-block size-[0.15em]" aria-hidden="true" /></Fragment>}</span>
+            </Fragment>
+          ))}
+        </h1>
+        <slot name="headline" />
+      </div>
+
+      <div class="rise relative z-20 mt-6 lg:mt-7" style="animation-delay: 140ms">
+        <p class:list={['text-lg leading-relaxed text-hellblau lg:text-xl', centred ? 'max-w-[36ch] lg:text-balance' : 'max-w-[32ch] text-balance']}>{centred ? entry.data.description : hero.subline}</p>
+        <div class="mt-8 flex flex-wrap items-center gap-x-7 gap-y-4 lg:mt-9 lg:max-xl:gap-x-4">
+          {
+            hero.primaryCta && (
+              <a href={ctaHref(hero.primaryCta, locale, source)} class="btn btn-light group gap-4 py-2 pr-2">
+                {hero.primaryCta.label}
+                <span class="arrow-tile rounded-full group-hover:translate-x-0">
+                  <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                    <path d="M3 8h9m0 0-3.5-3.5M12 8l-3.5 3.5" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                </span>
+              </a>
+            )
+          }
+          {
+            hero.secondaryCta && (
+              <a href={ctaHref(hero.secondaryCta, locale, source)} class="font-medium text-weiss underline decoration-hellblau/40 decoration-1 underline-offset-8 transition-colors duration-300 hover:decoration-weiss">
+                {hero.secondaryCta.label}
+              </a>
+            )
+          }
+        </div>
+      </div>
+
+      {
+        hero.note && note === 'bottom' && (
+          <p
+            class:list={['rise relative z-20 flex items-center gap-2 text-[0.9375rem] text-hellblau sm:gap-3', large ? 'mt-auto pt-10 lg:pt-12' : 'mt-8', !large && (centred ? 'lg:mt-auto lg:pt-12' : 'lg:absolute lg:bottom-20 lg:left-16 xl:bottom-12')]}
+            style="animation-delay: 220ms"
+          >
+            <Heart />
+            {/* The belt of draft 1 comes close here: two short lines on wide cards. */}
+            {centred ? origin : <span class="lg:w-40 lg:leading-snug">{origin}</span>}
+          </p>
+        )
+      }
+    </div>
+    <slot />
+  </div>
+  <slot name="over" />
+</section>
+
+<style>
+  @media (prefers-reduced-motion: no-preference) {
+    .rise {
+      animation: rise 0.9s var(--ease-out-quint) backwards;
+    }
+  }
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(16px);
+    }
+  }
+</style>

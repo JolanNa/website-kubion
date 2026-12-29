@@ -165,7 +165,11 @@ const corners = ['tl', 'tr', 'br', 'bl'] as const;
       */}
       <h1
         data-mark
-        class="max-w-[16ch] text-[clamp(2.75rem,min(8.25vw,12svh),7.25rem)] leading-[0.95] font-black tracking-[-0.035em] text-weiss text-balance"
+        class:list={[
+          'max-w-[16ch] leading-[0.95] font-black tracking-[-0.035em] text-weiss text-balance',
+          // "manufacturing" is too long for small phones at the usual size.
+          locale === 'en' ? 'text-[clamp(min(2.75rem,10.5vw),min(8.25vw,12svh),7.25rem)]' : 'text-[clamp(2.75rem,min(8.25vw,12svh),7.25rem)]',
+        ]}
       >
         {hero.headline}
       </h1>

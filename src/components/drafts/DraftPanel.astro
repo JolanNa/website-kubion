@@ -1,0 +1,85 @@
+---
+import type { Locale } from '../../config';
+import { localizedPath } from '../../i18n/routes';
+import { draftGroups } from '../../lib/drafts';
+
+/**
+ * The "Entwürfe" button at the top left: chooses between the drafts listed in
+ * src/lib/drafts.ts. The choice is kept in this browser (localStorage) and can
+ * be linked, e.g. /?hero=5. Never part of the live build.
+ *
+ * Has to come first in <body>: its inline script puts the choice on <html>
+ * before anything else is drawn.
+ */
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const groups = draftGroups.map((group) => ({ ...group, path: group.page && localizedPath(group.page, locale) }));
+const known = Object.fromEntries(draftGroups.map((group) => [group.id, group.options.map((option) => option.id)]));
+---
+
+<script is:inline define:vars={{ known }}>
+  for (const [group, options] of Object.entries(known)) {
+    const asked = new URLSearchParams(location.search).get(group);
+    if (options.includes(asked)) localStorage.setItem('draft-' + group, asked);
+    const stored = localStorage.getItem('draft-' + group);
+    document.documentElement.setAttribute('data-draft-' + group, options.includes(stored) ? stored : options[0]);
+  }
+</script>
+
+<details class="fixed top-0 left-0 z-[60] text-sm text-marine" data-draft-panel>
+  <summary class="flex w-fit cursor-pointer list-none items-center gap-1.5 rounded-br-lg bg-marine px-3 py-1 text-xs font-medium text-weiss [&::-webkit-details-marker]:hidden">
+    Entwürfe
+    <svg width="8" height="8" viewBox="0 0 8 8" fill="none" aria-hidden="true"><path d="m1 2.5 3 3 3-3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+  </summary>
+  <div class="mt-2 ml-2 grid w-64 gap-3 rounded-2xl bg-weiss p-2 shadow-panel">
+    {groups.map((group) => (
+      <div role="group" aria-label={group.name}>
+        <p class="px-3 pt-1.5 pb-1 text-xs font-medium text-marine-70">{group.name}</p>
+        {group.options.map((option) => (
+          <button
+            type="button"
+            data-group={group.id}
+            data-option={option.id}
+            data-path={group.path}
+            class="flex w-full cursor-pointer gap-3 rounded-lg px-3 py-1.5 text-left font-medium text-marine-70 hover:text-marine aria-pressed:bg-marine aria-pressed:text-weiss"
+          >
+            <span class="w-8">{option.id}</span>{option.name}
+          </button>
+        ))}
+      </div>
+    ))}
+  </div>
+</details>
+
+<script>
+  const panel = document.querySelector<HTMLDetailsElement>('[data-draft-panel]')!;
+
+  for (const button of panel.querySelectorAll<HTMLButtonElement>('[data-option]')) {
+    const { group, option, path } = button.dataset as Record<string, string>;
+    button.ariaPressed = String(document.documentElement.getAttribute(`data-draft-${group}`) === option);
+    button.addEventListener('click', () => {
+      localStorage.setItem(`draft-${group}`, option);
+      // Loads the page afresh, so that the draft starts as it would for a visitor.
+      const url = new URL(path || location.pathname, location.origin);
+      sessionStorage.setItem('draft-panel', 'open');
+      if (url.href === location.href) location.reload();
+      else location.assign(url);
+    });
+  }
+
+  // Stays open while trying one draft after the other.
+  if (sessionStorage.getItem('draft-panel')) panel.open = true;
+  sessionStorage.removeItem('draft-panel');
+
+  document.addEventListener('click', (event) => {
+    if (!panel.contains(event.target as Node)) panel.open = false;
+  });
+  panel.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape' || !panel.open) return;
+    panel.open = false;
+    panel.querySelector('summary')!.focus();
+  });
+</script>

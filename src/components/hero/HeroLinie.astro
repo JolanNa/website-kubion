@@ -1,0 +1,282 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import type { Locale } from '../../config';
+import { FRAMES, HOLES, PARTS, belts, joints, partPose } from '../../lib/heroLine';
+import HeroCard from './HeroCard.astro';
+import back from '../../assets/hero/linie-back.avif';
+import front from '../../assets/hero/linie-front.avif';
+import ok from '../../assets/hero/teil-ok.avif';
+import okLit from '../../assets/hero/teil-ok-licht.avif';
+import faulty from '../../assets/hero/teil-fehlt.avif';
+import faultyLit from '../../assets/hero/teil-fehlt-licht.avif';
+
+/**
+ * Hero draft 1, "Linie": turned flanges run under a camera that counts their
+ * bolt holes. Whichever lacks one is sent off on the side belt.
+ *
+ * The scene is path-traced in advance (scripts/hero-render) and arrives in
+ * layers: the line, the parts, the camera's head. The script only moves the
+ * parts between them. With reduced motion everything stands still, with a
+ * faulty part right below the camera.
+ */
+interface Props {
+  entry: CollectionEntry<'pages'>;
+  locale: Locale;
+}
+
+const { entry, locale } = Astro.props;
+const copy = locale === 'de' ? { holes: 'Bohrungen', ok: 'i. O.', faulty: 'n. i. O.' } : { holes: 'holes', ok: 'OK', faulty: 'Not OK' };
+
+// Rendered at their final size and format, so they are used as they are.
+const pictures = { back: back.src, front: front.src, ok: ok.src, okLit: okLit.src, faulty: faulty.src, faultyLit: faultyLit.src };
+
+/** The resting state: a faulty part right below the camera. */
+const REST = 9;
+const poses = Array.from({ length: PARTS }, (_, slot) => partPose(slot, REST));
+const place = ([x, y, w, h]: readonly number[]) =>
+  `left:calc(${x} * var(--s));top:calc(${y} * var(--s));width:calc(${w} * var(--s));height:calc(${h} * var(--s))`;
+const [px, py, pw, ph] = FRAMES.part;
+---
+
+<HeroCard name="linie" entry={entry} locale={locale}>
+    <div data-rest={REST} class="window relative mt-auto h-[21rem] w-full sm:h-[26rem] lg:absolute lg:inset-0 lg:h-full" aria-hidden="true">
+      <div class="stage">
+        <div class="world" data-world>
+          <img src={pictures.back} alt="" style={place(FRAMES.back)} fetchpriority="high" />
+          <svg viewBox="-790 -460 1290 740" style={place(FRAMES.back)}>
+            <defs>
+              <clipPath id="linie-main"><polygon points={belts.near} /><polygon points={belts.far} /></clipPath>
+              <clipPath id="linie-side"><polygon points={belts.side} /></clipPath>
+            </defs>
+            <g class="joints">
+              <g clip-path="url(#linie-main)"><path data-joints="main" d={joints.main} /></g>
+              <g clip-path="url(#linie-side)"><path data-joints="side" d={joints.side} /></g>
+            </g>
+          </svg>
+          {
+            poses.map((pose) => (
+              <div
+                class="part"
+                data-part
+                data-faulty={pose.faulty ? '' : undefined}
+                style={`transform:translate(calc(${pose.x.toFixed(1)} * var(--s)),calc(${pose.y.toFixed(1)} * var(--s)));--light:${pose.light.toFixed(2)};--marks:${pose.marks.toFixed(2)}`}
+              >
+                <svg viewBox={`${px} ${py} ${pw} ${ph}`} style={place(FRAMES.part)} class="halo">
+                  <ellipse cx="0" cy="0" rx="69" ry="39.8" />
+                </svg>
+                <img src={pictures.ok} alt="" style={place(FRAMES.part)} class="if-ok" />
+                <img src={pictures.okLit} alt="" style={place(FRAMES.part)} class="if-ok lit" />
+                <img src={pictures.faulty} alt="" style={place(FRAMES.part)} class="if-faulty" />
+                <img src={pictures.faultyLit} alt="" style={place(FRAMES.part)} class="if-faulty lit" />
+                <svg viewBox={`${px} ${py} ${pw} ${ph}`} style={place(FRAMES.part)} class="marks">
+                  {HOLES.map((hole) => (
+                    <ellipse cx={hole.x.toFixed(1)} cy={hole.y.toFixed(1)} rx="11" ry="6.35" class:list={[hole.missing && 'missing']} />
+                  ))}
+                </svg>
+              </div>
+            ))
+          }
+          <svg viewBox="-150 -270 300 340" style={place([-150, -270, 300, 340])}>
+            <defs>
+              <linearGradient id="linie-cone" x1="0" y1="-118" x2="0" y2="30" gradientUnits="userSpaceOnUse">
+                <stop offset="0" stop-color="var(--color-weiss)" stop-opacity="0.3" />
+                <stop offset="1" stop-color="var(--color-weiss)" stop-opacity="0.02" />
+              </linearGradient>
+            </defs>
+            <path d="M-45 -118L-80 0A80 46 0 0 0 80 0L45 -118A45 26 0 0 1 -45 -118Z" fill="url(#linie-cone)" />
+          </svg>
+          <img src={pictures.front} alt="" style={place(FRAMES.front)} />
+          <svg viewBox="-150 -340 300 340" style={place([-150, -340, 300, 340])} class="tether">
+            <path d="M28 -190L78 -262H100" vector-effect="non-scaling-stroke" />
+            <circle cx="28" cy="-190" r="3" />
+          </svg>
+          <p class="readout" data-readout data-faulty="">
+            <span class="if-ok"><b>6/6</b> {copy.holes}<i>{copy.ok}</i></span>
+            <span class="if-faulty"><b>5/6</b> {copy.holes}<i>{copy.faulty}</i></span>
+          </p>
+        </div>
+      </div>
+    </div>
+</HeroCard>
+
+<style>
+  /*
+   * The stage is a 1408 × 790 picture that always covers its window, held at the
+   * right edge. --s is one unit of the scene; the world's origin is the point
+   * on the belt right below the camera.
+   */
+  .window {
+    container-type: size;
+    overflow: hidden;
+  }
+  .stage {
+    --u: max(100cqw / 1408, 100cqh / 790);
+    --s: calc(var(--u) * 1.12);
+    position: absolute;
+    top: 50%;
+    right: 0;
+    width: calc(1408 * var(--u));
+    height: calc(790 * var(--u));
+    transform: translateY(-50%);
+  }
+  .world {
+    position: absolute;
+    left: calc(870 * var(--u));
+    top: calc(500 * var(--u));
+  }
+  /* Room for the buttons next to the belt. */
+  @media (min-width: 64rem) and (max-width: 80rem) {
+    .world {
+      left: calc(920 * var(--u));
+      top: calc(560 * var(--u));
+    }
+  }
+  .world img,
+  .world svg {
+    position: absolute;
+    max-width: none;
+  }
+  .part {
+    position: absolute;
+    top: 0;
+    left: 0;
+    will-change: transform;
+  }
+  .lit {
+    opacity: var(--light);
+  }
+  [data-faulty] > .if-ok,
+  :not([data-faulty]) > .if-faulty {
+    display: none;
+  }
+
+  .joints path {
+    fill: none;
+    stroke: var(--color-hellblau);
+    stroke-width: 1;
+    opacity: 0.16;
+  }
+
+  .marks,
+  .halo {
+    opacity: var(--marks);
+    fill: none;
+    overflow: visible;
+  }
+  .marks ellipse {
+    stroke: var(--color-marine);
+    stroke-width: 1.6;
+  }
+  .halo ellipse {
+    stroke: none;
+  }
+  [data-faulty] .marks .missing {
+    stroke: var(--color-orange);
+    stroke-width: 3;
+  }
+  [data-faulty] .halo ellipse {
+    stroke: var(--color-orange);
+    stroke-width: 2.4;
+  }
+
+  .tether {
+    fill: none;
+    stroke: var(--color-hellblau);
+  }
+  .tether circle {
+    fill: var(--color-hellblau);
+    stroke: none;
+  }
+  .readout {
+    position: absolute;
+    left: calc(100 * var(--s));
+    top: calc(-262 * var(--s));
+    translate: 0 -50%;
+    border-radius: 999px;
+    background: var(--color-weiss);
+    padding: 0.5em 0.6em 0.5em 1em;
+    font-family: var(--font-mono);
+    font-size: clamp(0.6875rem, calc(13 * var(--s)), 1.125rem);
+    line-height: 1.4;
+    white-space: nowrap;
+  }
+  .readout b {
+    font-weight: 600;
+  }
+  .readout i {
+    margin-left: 0.7em;
+    display: inline-block;
+    border-radius: 999px;
+    background: var(--color-hellblau);
+    padding: 0.05em 0.7em;
+    font-style: normal;
+  }
+  .readout[data-faulty] i {
+    background: var(--color-orange);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .window {
+      animation: appear 1.2s 0.15s ease-out backwards;
+    }
+  }
+  @keyframes appear {
+    from {
+      opacity: 0;
+    }
+  }
+</style>
+
+<script>
+  import { partPose, slide } from '../../lib/heroLine';
+
+  /** Seconds a part needs to reach the place of the one before it. */
+  const TAKT = 2.6;
+
+  function init() {
+    const hero = document.querySelector<HTMLElement>('[data-hero-card="linie"] .window');
+    if (!hero || hero.dataset.bound) return;
+    hero.dataset.bound = 'true';
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    const stage = hero.querySelector<HTMLElement>('.stage')!;
+    const parts = [...hero.querySelectorAll<HTMLElement>('[data-part]')];
+    const readout = hero.querySelector<HTMLElement>('[data-readout]')!;
+    const main = hero.querySelector('[data-joints="main"]')!;
+    const side = hero.querySelector('[data-joints="side"]')!;
+    let travel = Number(hero.dataset.rest);
+    let unit = 1;
+    let last = 0;
+    let frame = 0;
+    new ResizeObserver(() => (unit = (stage.offsetHeight / 790) * 1.12)).observe(stage);
+
+    const draw = (now: number) => {
+      // Capped, so the line does not jump after a stalled frame.
+      travel += Math.min(0.05, last ? (now - last) / 1000 : 0) / TAKT;
+      last = now;
+      parts.forEach((part, slot) => {
+        const pose = partPose(slot, travel);
+        part.style.transform = `translate3d(${pose.x * unit}px,${pose.y * unit}px,0)`;
+        part.style.setProperty('--light', pose.light.toFixed(3));
+        part.style.setProperty('--marks', pose.marks.toFixed(3));
+        part.toggleAttribute('data-faulty', pose.faulty);
+        if (pose.read) readout.toggleAttribute('data-faulty', pose.faulty);
+      });
+      const shift = slide(travel);
+      main.setAttribute('transform', `translate(${shift.main.join(' ')})`);
+      side.setAttribute('transform', `translate(${shift.side.join(' ')})`);
+      frame = requestAnimationFrame(draw);
+    };
+
+    // Only runs while the hero is on screen.
+    new IntersectionObserver(([entry]) => {
+      cancelAnimationFrame(frame);
+      last = 0;
+      if (entry.isIntersecting) frame = requestAnimationFrame(draw);
+    }).observe(hero);
+  }
+
+  document.addEventListener('astro:page-load', init);
+  init();
+</script>
+
