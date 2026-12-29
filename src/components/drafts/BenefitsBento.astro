@@ -1,0 +1,32 @@
+---
+/**
+ * "Vanessas Änderungen": four of the six benefits as compact tiles, each in
+ * another brand colour.
+ *
+ * `item` is the benefit's position in the content (karriere/<locale>.mdx).
+ * Wertschöpfung (1) and Moderner Tech-Stack (4) are left out.
+ */
+interface Props {
+  items: { title: string; text: string }[];
+}
+
+const { items } = Astro.props;
+
+const tiles = [
+  { item: 0, tile: 'border-marine bg-marine text-weiss lg:col-span-7', text: 'text-hellblau' },
+  { item: 2, tile: 'border-hellblau bg-hellblau lg:col-span-5', text: 'text-marine' },
+  { item: 3, tile: 'border-nebel bg-nebel lg:col-span-7', text: 'text-marine-70' },
+  { item: 5, tile: 'border-marine-15 bg-weiss lg:col-span-5', text: 'text-marine-70' },
+].map(({ item, ...tile }) => ({ ...tile, benefit: items[item]! }));
+---
+
+<ul class="mt-10 grid gap-4 lg:mt-12 lg:grid-cols-12">
+  {
+    tiles.map(({ benefit, tile, text }) => (
+      <li class:list={['rounded-2xl border p-6 sm:p-8', tile]}>
+        <h3 class="text-xl font-semibold tracking-[-0.02em] sm:text-2xl">{benefit.title}</h3>
+        <p class:list={['mt-3 max-w-[56ch] leading-relaxed text-pretty', text]}>{benefit.text}</p>
+      </li>
+    ))
+  }
+</ul>

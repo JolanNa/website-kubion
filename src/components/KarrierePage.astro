@@ -3,6 +3,7 @@ import type { Locale } from '../config';
 import { getJobs, loadPage, pageAlternates } from '../lib/content';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import PageHero from './PageHero.astro';
+import CareerBenefits from './CareerBenefits.astro';
 import CtaPanel from './CtaPanel.astro';
 import DraftTag from './DraftTag.astro';
 import JobList from './JobList.astro';
@@ -34,6 +35,9 @@ if (!hero || !career) {
 
 const { jobs } = career;
 const openings = await getJobs(locale);
+
+// While there is another draft of the benefits: a choice between them. The live build only has CareerBenefits.
+const Benefits = import.meta.env.DEV || import.meta.env.PUBLIC_DRAFTS === 'true' ? (await import('./drafts/BenefitsDrafts.astro')).default : CareerBenefits;
 ---
 
 <BaseLayout
@@ -95,22 +99,7 @@ const openings = await getJobs(locale);
       <div class="mx-auto max-w-[84rem]">
         <SectionHeader section={career.benefits} locale={locale} />
 
-        <ul class="mt-12 grid gap-4 sm:grid-cols-2 lg:mt-16 lg:grid-cols-3 lg:gap-6">
-          {
-            career.benefits.items.map((item, index) => (
-              <li class="flex flex-col rounded-2xl border border-marine-15 bg-weiss p-6 sm:p-8">
-                <span class="flex items-center gap-4">
-                  <span class="markenkern size-3 shrink-0" aria-hidden="true" />
-                  <span class="font-mono text-sm tracking-[0.14em] text-marine-70">
-                    {String(index + 1).padStart(2, '0')}
-                  </span>
-                </span>
-                <h3 class="mt-6 text-2xl font-semibold tracking-[-0.02em]">{item.title}</h3>
-                <p class="mt-4 leading-relaxed text-pretty text-marine-70">{item.text}</p>
-              </li>
-            ))
-          }
-        </ul>
+        <Benefits items={career.benefits.items} />
       </div>
     </div>
   </section>

@@ -1,0 +1,25 @@
+---
+/** The benefits on the Karriere page: a grid of numbered cards. */
+interface Props {
+  items: { title: string; text: string }[];
+}
+
+const { items } = Astro.props;
+---
+
+<ul class="mt-12 grid gap-4 sm:grid-cols-2 lg:mt-16 lg:grid-cols-3 lg:gap-6">
+  {
+    items.map((item, index) => (
+      <li class="flex flex-col rounded-2xl border border-marine-15 bg-weiss p-6 sm:p-8">
+        <span class="flex items-center gap-4">
+          <span class="markenkern size-3 shrink-0" aria-hidden="true" />
+          <span class="font-mono text-sm tracking-[0.14em] text-marine-70">
+            {String(index + 1).padStart(2, '0')}
+          </span>
+        </span>
+        <h3 class="mt-6 text-2xl font-semibold tracking-[-0.02em]">{item.title}</h3>
+        <p class="mt-4 leading-relaxed text-pretty text-marine-70">{item.text}</p>
+      </li>
+    ))
+  }
+</ul>

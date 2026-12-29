@@ -1,0 +1,31 @@
+---
+import CareerBenefits from '../CareerBenefits.astro';
+import BenefitsBento from './BenefitsBento.astro';
+
+/**
+ * Stands in for the benefits on the Karriere page while there is a draft of
+ * them (group `stand` in src/lib/drafts.ts). Both are in the page; the one that
+ * is not chosen is taken out while the page loads.
+ */
+interface Props {
+  items: { title: string; text: string }[];
+}
+
+const { items } = Astro.props;
+
+const drafts = [
+  { id: '0', Benefits: CareerBenefits },
+  { id: 'V', Benefits: BenefitsBento },
+];
+---
+
+{
+  drafts.map(({ id, Benefits }) => (
+    <div data-draft={id}>
+      <Benefits items={items} />
+      <script is:inline>
+        if (document.currentScript.parentElement.dataset.draft !== document.documentElement.dataset.draftStand) document.currentScript.parentElement.remove();
+      </script>
+    </div>
+  ))
+}
